@@ -151,8 +151,12 @@ public:
     
     /**
      * @brief Check if a command is currently scheduled
-     * @param cmd Command to check (const pointer to original)
-     * @return True if any clone of this command is running
+     * @param cmd Command to check (const pointer to the original object)
+     * @return True if the running clone of this exact command is still active
+     *
+     * Looks the original pointer up in m_runningInstances, the map that
+     * schedule() maintains from "template passed in" to "clone actually
+     * running".
      */
     bool isScheduled(const CommandBase* cmd) const;
     
@@ -259,7 +263,17 @@ private:
      * @param command Command that finished
      */
     void finishCommand(CommandBase* command);
-    
+
+    /**
+     * @brief Remove a completed/canceled running instance from m_runningInstances
+     * @param instance The clone that just left m_queue
+     *
+     * Called from interruptCommand()/finishCommand() so isScheduled()/schedule()
+     * never see a stale template->instance mapping for a command that's no
+     * longer actually running.
+     */
+    void untrackInstance(CommandBase* instance);
+
     /**
      * @brief Check if all required subsystems are free
      * @param requirements Subsystems to check
@@ -283,6 +297,7 @@ private:
     std::vector<std::unique_ptr<CommandBase>> m_queue;                      ///< Active commands
     std::unordered_map<SubsystemBase*, CommandBase*> m_defaultCommands;     ///< Default commands per subsystem
     std::unordered_map<SubsystemBase*, CommandBase*> m_requirements;        ///< Current command per subsystem
+    std::unordered_map<const CommandBase*, CommandBase*> m_runningInstances; ///< Template ptr -> its currently-running clone
     std::vector<SubsystemBase*> m_periodicSubsystems;                       ///< Subsystems to update each cycle
     std::vector<Controller*> m_controllers;                                  ///< Controllers to poll each cycle
     

@@ -24,6 +24,7 @@ include/custom/
 src/
 ├── main.cpp                   # PROS entry point (opcontrol, autonomous, etc.)
 ├── robot.cpp                  # Robot configuration (subsystems, commands, bindings)
+├── auto.cpp                   # Autonomous routine (robotAutoInit / robotAuto)
 │
 └── custom/
     ├── command/
@@ -48,9 +49,8 @@ IntakeSubsystem intakeSub;              // built immediately
 IntakeCommand   intakeCmd{&intakeSub};   // built immediately, takes a pointer
 ```
 
-No `std::unique_ptr`, no `std::make_unique`, no `.get()`. Wherever the
-framework wants a pointer (a button binding, a command group, `Scheduler::
-schedule()`), just take the address with `&`.
+Wherever the framework wants a pointer (a button binding, a command group,
+`Scheduler::schedule()`), just take the address with `&`.
 
 ### Why this works
 
@@ -65,10 +65,9 @@ fully constructed and already registered - nothing extra to do.
 ### The one rule: declare things in dependency order
 
 A command's constructor takes a pointer to the subsystem(s) it needs, so that
-subsystem must be declared *above* the command, top to bottom in the file -
-exactly like the old code had to construct the subsystem before the command
-inside `robotInit()`. The compiler enforces this for you: referencing a name
-before its declaration is a compile error, not a runtime crash.
+subsystem must be declared *above* the command, top to bottom in the file.
+The compiler enforces this for you: referencing a name before its
+declaration is a compile error, not a runtime crash.
 
 ### The one gotcha: default commands still belong in `robotInit()`
 
@@ -85,6 +84,46 @@ void robotInit() {
     driveSub.setDefaultCommand(&driveCmd);   // correct - scheduler exists by now
 }
 ```
+
+### Autonomous: `robotAutoInit()` vs `robotAuto()`
+
+Every other lifecycle function (`robotDisabled()`, `robotCompInit()`,
+`robotTeleop()`) runs every cycle (~50 times/second) for the whole state and
+lives in `robot.cpp`. Autonomous is the one exception, in both timing and
+location: it also gets `robotAutoInit()`, which runs exactly once, right
+when autonomous starts, and both functions live in their own file,
+`src/auto.cpp`, so a growing routine doesn't clutter `robot.cpp`'s
+subsystem/command/binding setup. `auto.cpp` reaches the subsystems it needs
+with an `extern` declaration for each one, since they're still owned by
+`robot.cpp`:
+
+```cpp
+// auto.cpp
+extern DriveSubsystem driveSub;
+extern IntakeSubsystem intakeSub;
+```
+
+`robotAutoInit()` is the place to build and `schedule()` your autonomous
+routine:
+
+```cpp
+void robotAutoInit() {
+    static SequentialCommandGroup autoRoutine(
+        driveSub.runFor([]{ driveSub.tankDrive(100, 100); }, 1.5).get(),
+        intakeSub.runFor([]{ intakeSub.intake(); }, 1.0).get()
+    );
+    Scheduler::getInstance().schedule(&autoRoutine);
+}
+
+void robotAuto() {
+    // telemetry/monitoring only - the scheduler is already driving
+    // autoRoutine to completion on its own
+}
+```
+
+Because `robotAutoInit()` only runs once per entry into autonomous, running
+autonomous a second time (e.g. testing it twice without rebooting) schedules
+a fresh run each time.
 
 ## How to Add New Functionality
 
@@ -336,9 +375,9 @@ public:
     CommandBase* clone() const override { return new IntakeCommand(m_subsystem); }
 };
 
-// 3. Register in robot.cpp - declare and construct in one line, no
-//    std::unique_ptr/make_unique, no .get(). Subsystems register themselves
-//    with the scheduler automatically (see "Why global objects work" above).
+// 3. Register in robot.cpp - declare and construct in one line. Subsystems
+//    register themselves with the scheduler automatically (see "Why this
+//    works" above).
 IntakeSubsystem intakeSub;
 IntakeCommand   intakeCmd{&intakeSub};
 

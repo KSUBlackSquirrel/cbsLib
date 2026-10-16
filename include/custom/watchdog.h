@@ -53,13 +53,7 @@ public:
      */
     void addEpoch(const std::string& name) {
         uint32_t currentTime = pros::millis();
-        
-        if (m_epochs.empty()) {
-            // First epoch - initialize timing
-            m_startTime = currentTime;
-            m_lastEpochTime = currentTime;
-        }
-        
+
         Epoch epoch;
         epoch.name = name;
         epoch.timestamp = currentTime - m_startTime;
@@ -71,13 +65,16 @@ public:
     
     /**
      * @brief Reset watchdog for new scheduler loop
-     * 
-     * Called at the start of each scheduler cycle to clear previous timing.
+     *
+     * Called at the start of each scheduler cycle, before any work happens,
+     * to clear previous timing and capture the baseline timestamp that the
+     * first addEpoch() call measures against.
      */
     void reset() {
         m_epochs.clear();
-        m_startTime = 0;
-        m_lastEpochTime = 0;
+        uint32_t now = pros::millis();
+        m_startTime = now;
+        m_lastEpochTime = now;
     }
     
     /**

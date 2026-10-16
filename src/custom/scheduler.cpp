@@ -73,12 +73,7 @@ void Scheduler::registerController(Controller* ctrl) {
  * @return True if command is in the scheduler queue
  */
 bool Scheduler::isScheduled(const CommandBase* cmd) const {
-    for (const auto& cmdPtr : m_queue) {
-        if (cmdPtr.get() == cmd) {
-            return true;
-        }
-    }
-    return false;
+    return m_runningInstances.count(cmd) != 0;
 }
 
 /**
@@ -156,17 +151,19 @@ void Scheduler::initCommand(CommandBase* command, const std::unordered_set<Subsy
  */
 void Scheduler::interruptCommand(CommandBase* command) {
     command->end(true);
-    
+
     // Call interrupt callbacks
     for (const auto& action : m_interruptActions) {
         action(command);
     }
-    
+
     // Free requirements
     const auto& requirements = command->getRequiredSubsystems();
     for (SubsystemBase* req : requirements) {
         m_requirements.erase(req);
     }
+
+    untrackInstance(command);
 }
 
 /**
@@ -177,16 +174,32 @@ void Scheduler::interruptCommand(CommandBase* command) {
  */
 void Scheduler::finishCommand(CommandBase* command) {
     command->end(false);
-    
+
     // Call finish callbacks
     for (const auto& action : m_finishActions) {
         action(command);
     }
-    
+
     // Free requirements
     const auto& requirements = command->getRequiredSubsystems();
     for (SubsystemBase* req : requirements) {
         m_requirements.erase(req);
+    }
+
+    untrackInstance(command);
+}
+
+/**
+ * @brief Remove a completed/canceled instance from the template->instance map
+ * @param instance The running clone that just left m_queue
+ */
+void Scheduler::untrackInstance(CommandBase* instance) {
+    for (auto it = m_runningInstances.begin(); it != m_runningInstances.end();) {
+        if (it->second == instance) {
+            it = m_runningInstances.erase(it);
+        } else {
+            ++it;
+        }
     }
 }
 
@@ -202,66 +215,60 @@ CommandBase* Scheduler::schedule(const CommandBase* cmd) {
     if (!cmd) {
         return nullptr;
     }
-    
+
     // If we're in the run loop, defer scheduling
     if (m_inRunLoop) {
         m_toSchedule.push_back(const_cast<CommandBase*>(cmd));
         return const_cast<CommandBase*>(cmd);
     }
-    
+
     // Check if scheduler is disabled
     if (!m_enabled) {
         return nullptr;
     }
-    
+
     // Check if command is composed (part of a command group)
     if (cmd->isComposed()) {
         return nullptr;
     }
-    
-    // Check if already scheduled
-    if (isScheduled(cmd)) {
-        return const_cast<CommandBase*>(cmd);
+
+    // If a clone of this command is already running, hand back that same
+    // instance. Calling schedule() again on an active command is a safe
+    // no-op.
+    auto existing = m_runningInstances.find(cmd);
+    if (existing != m_runningInstances.end()) {
+        return existing->second;
     }
-    
+
     // Check robot state and runsWhenDisabled
     if (!m_robotEnabled && !cmd->runsWhenDisabled()) {
         return nullptr;
     }
-    
+
     // Get requirements as unordered_set for efficient operations
     const auto& reqVector = cmd->getRequiredSubsystems();
     std::unordered_set<SubsystemBase*> requirements(reqVector.begin(), reqVector.end());
-    
-    // Check if requirements are free
-    if (requirementsFree(requirements)) {
-        // Schedule directly
-        auto clonedCmd = std::unique_ptr<CommandBase>(cmd->clone());
-        CommandBase* runningInstance = clonedCmd.get();
-        m_queue.push_back(std::move(clonedCmd));
-        initCommand(runningInstance, requirements);
-        return runningInstance;
-    } else {
-        // Check if conflicting commands are interruptible
+
+    // If subsystems are busy, make room by interrupting whatever holds them
+    if (!requirementsFree(requirements)) {
         if (!areCommandsInterruptible(requirements)) {
             return nullptr; // Cannot interrupt
         }
-        
-        // Interrupt conflicting commands
         for (SubsystemBase* req : requirements) {
             CommandBase* conflictingCmd = requiring(req);
             if (conflictingCmd) {
                 cancel(conflictingCmd);
             }
         }
-        
-        // Schedule the new command
-        auto clonedCmd = std::unique_ptr<CommandBase>(cmd->clone());
-        CommandBase* runningInstance = clonedCmd.get();
-        m_queue.push_back(std::move(clonedCmd));
-        initCommand(runningInstance, requirements);
-        return runningInstance;
     }
+
+    // Schedule the new command
+    auto clonedCmd = std::unique_ptr<CommandBase>(cmd->clone());
+    CommandBase* runningInstance = clonedCmd.get();
+    m_queue.push_back(std::move(clonedCmd));
+    m_runningInstances[cmd] = runningInstance;
+    initCommand(runningInstance, requirements);
+    return runningInstance;
 }
 
 /**
@@ -296,6 +303,7 @@ void Scheduler::cancelAll() {
     }
     m_queue.clear();
     m_requirements.clear();
+    m_runningInstances.clear();
 }
 
 /**
@@ -380,10 +388,7 @@ void Scheduler::run() {
     
     // Reset watchdog for new scheduler loop
     m_watchdog.reset();
-    
-    // Set run loop flag to defer command scheduling during execution
-    m_inRunLoop = true;
-    
+
     // ========================================================================
     // STEP 1: RUN SUBSYSTEM PERIODIC METHODS
     // ========================================================================
@@ -393,17 +398,19 @@ void Scheduler::run() {
         subsystem->periodic();
     }
     m_watchdog.addEpoch("subsystems.periodic()");
-    
+
     // ========================================================================
     // STEP 2: POLL COMMAND SCHEDULING TRIGGERS
     // ========================================================================
-    // Poll all registered controllers for button presses and trigger events
-    // Controllers will schedule new commands based on button bindings
+    // Poll all registered controllers for button presses and trigger events.
+    // Controllers schedule/cancel commands based on button bindings - done
+    // here, before m_inRunLoop is set, so whileTrue()'s schedule() call runs
+    // immediately and captures the real running instance for later cancellation.
     for (Controller* ctrl : m_controllers) {
         ctrl->poll();
     }
     m_watchdog.addEpoch("controllers.poll()");
-    
+
     // ========================================================================
     // STEP 3: RUN/FINISH SCHEDULED COMMANDS
     // ========================================================================
@@ -411,6 +418,11 @@ void Scheduler::run() {
     // - Check robot state compatibility
     // - Execute command logic
     // - Handle command completion or interruption
+    //
+    // Set the run loop flag here (not for steps 1-2 above): a command's
+    // execute() below may itself call schedule()/cancel(), which would
+    // otherwise mutate m_queue while this loop is iterating it.
+    m_inRunLoop = true;
     for (auto it = m_queue.begin(); it != m_queue.end();) {
         // Remove null commands (should not happen, but safety check)
         if (!(*it)) {
@@ -458,21 +470,11 @@ void Scheduler::run() {
     m_inRunLoop = false;
     
     for (auto& [subsystem, defaultCmd] : m_defaultCommands) {
-        // Only schedule if subsystem is not currently required and default command exists
+        // Only schedule if subsystem is not currently required and default command exists.
+        // schedule() is a safe no-op if this default command's clone is already
+        // running (see m_runningInstances), so it can be called unconditionally here.
         if (!m_requirements.count(subsystem) && defaultCmd) {
-            // Check if this default command is already scheduled to avoid duplicates
-            bool alreadyScheduled = false;
-            for (const auto& cmdPtr : m_queue) {
-                if (cmdPtr && cmdPtr.get() == defaultCmd) {
-                    alreadyScheduled = true;
-                    break;
-                }
-            }
-            
-            // Schedule default command if not already running
-            if (!alreadyScheduled) {
-                schedule(defaultCmd);
-            }
+            schedule(defaultCmd);
         }
     }
     

@@ -13,11 +13,14 @@
  * - BUTTON BINDINGS: Map controller buttons to commands
  * - ROBOT LIFECYCLE: User functions called by main.cpp
  *
+ * The autonomous period (robotAutoInit()/robotAuto()) lives in its own file,
+ * src/auto.cpp, so this file stays focused on wiring/bindings.
+ *
  * Follow the templates in include/custom/command/ and include/custom/subsystem/
  * when adding new functionality.
  *
  * ----------------------------------------------------------------------------
- * SUBSYSTEMS AND COMMANDS ARE PLAIN OBJECTS - NO unique_ptr, NO make_unique
+ * SUBSYSTEMS AND COMMANDS ARE PLAIN OBJECTS
  * ----------------------------------------------------------------------------
  * Declare and construct a subsystem/command in a single line, the same way
  * WPILib's Java RobotContainer declares its fields:
@@ -25,10 +28,9 @@
  *     IntakeSubsystem intakeSub;              // built immediately
  *     IntakeCommand   intakeCmd{&intakeSub};   // built immediately, takes a pointer
  *
- * There's nothing to type twice (no "std::unique_ptr<Foo> foo;" now and
- * "foo = std::make_unique<Foo>(...);" later) and nothing to unwrap later
- * (no ".get()" at every call site) - just write the type, the name, and the
- * constructor arguments once.
+ * Just write the type, the name, and the constructor arguments once. Wherever
+ * the framework wants a pointer (a button binding, a command group,
+ * Scheduler::schedule()), take the address with "&foo".
  *
  * This works because these are global objects, constructed before main()
  * even runs. SubsystemBase already queues itself for scheduler registration
@@ -38,14 +40,8 @@
  *
  * The one rule to follow: declare things in the order they depend on each
  * other, top to bottom - a subsystem must appear above any command that
- * takes a pointer to it (exactly like the old code had to construct the
- * subsystem before the command in robotInit()). The compiler enforces this
- * for you: using a name before its declaration is a compile error, not a
- * runtime crash.
- *
- * Anywhere the old pattern used to write "foo.get()" (to hand a raw pointer
- * to a binding, a command group, or Scheduler::schedule()), just write
- * "&foo" instead.
+ * takes a pointer to it. The compiler enforces this for you: using a name
+ * before its declaration is a compile error, not a runtime crash.
  */
 #include "main.h"
 
@@ -91,7 +87,7 @@ TemplateCommand exampleCmd{&exampleSub};
 // - onFalse(cmd)   : run once when the button is released
 //
 // Buttons: A, B, X, Y, UP, DOWN, LEFT, RIGHT, L1, L2, R1, R2
-// Bindings take a pointer to the command: "&exampleCmd", not "exampleCmd.get()".
+// Bindings take a pointer to the command: "&exampleCmd".
 
 /**
  * @brief Configure button and joystick bindings
@@ -151,41 +147,8 @@ void robotDisabled() {
 void robotCompInit() {
 }
 
-/**
- * @brief Called repeatedly during the autonomous period (~50 times/second)
- *
- * Schedule your autonomous routine ONCE, then let the scheduler drive it.
- * Because this function runs every cycle, guard the schedule() call so it
- * only fires the first time - otherwise every cycle would re-schedule and
- * restart the routine, and it would never be allowed to finish.
- *
- * Prefer composing subsystem/command behavior (SequentialCommandGroup,
- * ParallelCommandGroup, the runOnce()/runFor()/runUntil() factory methods)
- * over calling pros::delay() and poking at subsystems directly - that's
- * what lets autonomous reuse the exact same, already-tested subsystem code
- * that teleop uses instead of a second copy of the control logic.
- */
-void robotAuto() {
-    // TODO: Replace this with your real autonomous routine. Example of the
-    // pattern (uncomment and adapt once you have real subsystems/commands):
-    //
-    //     static SequentialCommandGroup autoRoutine(
-    //         driveSub.runFor([]{ driveSub.tankDrive(100, 100); }, 1.5).get(),
-    //         intakeSub.runFor([]{ intakeSub.intake(); }, 1.0).get()
-    //     );
-
-    static SequentialCommandGroup autoRoutine(
-        exampleSub.runOnce([] { customPrint::printf("Autonomous started\n"); }).get(),
-        exampleSub.runFor([] { exampleSub.setSpeed(100); }, 1.5).get(),
-        exampleSub.runOnce([] { exampleSub.stop(); }).get()
-    );
-
-    static bool started = false;
-    if (!started) {
-        Scheduler::getInstance().schedule(&autoRoutine);
-        started = true;
-    }
-}
+// robotAutoInit() and robotAuto() (the autonomous period) live in
+// src/auto.cpp instead of here - see that file for the routine itself.
 
 /**
  * @brief Called repeatedly during the teleoperated period (~50 times/second)

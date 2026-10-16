@@ -8,7 +8,36 @@ If you know WPILib's Java command framework, this will feel familiar: subsystems
 commands read/act on subsystems, a scheduler resolves conflicts, and `robot.cpp` is your
 `RobotContainer`.
 
-## Getting started
+## This repo vs. the `framework/` package
+
+This repo is a complete, buildable PROS + LemLib project with the framework already installed.
+It's the **reference project** used to build and validate changes to the framework.
+
+[`framework/`](./framework/) is the **drop-in package** you install into a new project:
+create it with PROS, add LemLib, then overlay the framework. See
+[`framework/README.md`](./framework/README.md) for those steps and for updating an existing
+project.
+
+### Keeping the two in sync
+
+Make framework changes here (build and test them on the robot), then run:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/sync-framework.ps1          # sync
+powershell -ExecutionPolicy Bypass -File scripts/sync-framework.ps1 -Check   # report only; exits 1 if out of sync
+```
+
+The sync script hashes every file listed in `framework/manifest.json`, both here and in
+`framework/files/`, and compares them against the hash recorded at the last sync:
+
+- **Changed here:** copied into the package.
+- **Edited directly in the package:** copied back here.
+- **Changed on both sides:** reported as a conflict, and neither copy is touched.
+
+New files under `include/custom/` or `src/custom/` are reported; add them to the package with
+`-IncludeNew`. Bump the package version with `-Version 0.2.0`.
+
+## Getting started (working directly from this repo)
 
 1. **Use this template** (the green "Use this template" button on GitHub), or clone it directly.
 2. Install the [PROS CLI](https://pros.cs.purdue.edu/v5/getting-started/installation.html) and
@@ -17,12 +46,13 @@ commands read/act on subsystems, a scheduler resolves conflicts, and `robot.cpp`
    matching buttons in the PROS extension).
 4. Read [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md) - it explains the framework, how to add a
    subsystem/command, and the conventions the codebase follows.
-5. Start editing [`src/robot.cpp`](./src/robot.cpp): that's the only file you need to touch to
-   wire up your own subsystems, commands, and bindings. Copy
+5. Start editing [`src/robot.cpp`](./src/robot.cpp) (subsystems, commands, bindings) and
+   [`src/auto.cpp`](./src/auto.cpp) (the autonomous routine) - those are the files you touch to
+   wire up your own robot. Copy
    [`include/custom/subsystem/template_subsystem.h`](./include/custom/subsystem/template_subsystem.h)
    and [`include/custom/command/template_command.h`](./include/custom/command/template_command.h)
    as starting points for your own hardware and behaviors, and delete the `TemplateSubsystem`/
-   `TemplateCommand` example wiring in `robot.cpp` once you have real ones.
+   `TemplateCommand` example wiring in `robot.cpp`/`auto.cpp` once you have real ones.
 
 ## Layout
 
@@ -36,22 +66,26 @@ include/custom/          # Framework headers - read before modifying (see FRAMEW
   print.h                       # customPrint::printf() / screenPrint() helpers
 
 src/
-  robot.cpp                 # <-- you edit this: subsystems, commands, bindings, auto/teleop
-  main.cpp                  # PROS entry points; wires robot.cpp into the competition states
+  robot.cpp                 # <-- you edit this: subsystems, commands, bindings
+  auto.cpp                  # <-- you edit this: the autonomous routine
+  main.cpp                  # PROS entry points; wires robot.cpp/auto.cpp into the competition states
   custom/                   # Framework implementation (.cpp side of the headers above)
+
+framework/                  # Drop-in package generated from the files above (see framework/README.md)
+scripts/sync-framework.ps1  # Syncs this repo <-> framework/ by hash
 ```
 
-## What's different from a typical PROS starter
+## Design notes
 
-- **No `std::unique_ptr`/`std::make_unique` boilerplate in `robot.cpp`.** Subsystems and
-  commands are declared as plain global objects, built in the same line they're declared -
-  see the comment block at the top of `robot.cpp` and the "Declaring Subsystems and Commands"
-  section of `FRAMEWORK_GUIDE.md` for why that's safe here.
-- **Autonomous should schedule commands, not call `pros::delay()` directly.** `robotAuto()` in
-  `robot.cpp` shows the pattern: build a `SequentialCommandGroup`/`ParallelCommandGroup` out of
-  the same commands (or `subsystem.runFor(...)`/`runOnce(...)`/`runUntil(...)` one-liners) that
-  drive teleop, and hand it to `Scheduler::getInstance().schedule(...)` once. That way autonomous
-  reuses tested subsystem code instead of a second, hand-tuned copy of the control logic.
+- Subsystems and commands are declared as plain global objects in `robot.cpp`, built in the
+  same line they're declared - see the comment block at the top of `robot.cpp` and the
+  "Declaring Subsystems and Commands" section of `FRAMEWORK_GUIDE.md` for why that's safe.
+- Autonomous schedules commands rather than calling `pros::delay()` directly.
+  `robotAutoInit()` in `src/auto.cpp` shows the pattern: build a
+  `SequentialCommandGroup`/`ParallelCommandGroup` out of the same commands (or
+  `subsystem.runFor(...)`/`runOnce(...)`/`runUntil(...)` one-liners) that drive teleop, and
+  hand it to `Scheduler::getInstance().schedule(...)` once. Autonomous runs the same tested
+  subsystem code as teleop.
 
 ## License
 

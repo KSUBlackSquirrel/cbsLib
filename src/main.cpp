@@ -14,6 +14,7 @@ extern void configureBindings();
 extern void robotInit();
 extern void robotDisabled();
 extern void robotCompInit();
+extern void robotAutoInit();
 extern void robotAuto();
 extern void robotTeleop();
 
@@ -22,26 +23,27 @@ const static uint32_t kMinLoopMs = 20;
 /**
  * @brief Helper function to run robot state with scheduler loop
  * @param robotState Whether robot is enabled (true) or disabled (false)
- * @param funcState User function to call each cycle (robotDisabled, robotAuto, etc.)
- * 
+ * @param funcInit User function to call once, before the loop starts (or nullptr for none)
+ * @param funcPeriodic User function to call every cycle (robotDisabled, robotAuto, etc.)
+ *
  * This helper manages the scheduler loop for each robot state, ensuring:
  * - Scheduler knows robot enabled/disabled state
  * - All previous commands are canceled when state changes
+ * - funcInit (if given) runs exactly once per entry into this state - the
+ *   place to schedule a one-shot routine (see robotAutoInit())
  * - Loop runs at consistent 20ms intervals (~50Hz)
- * - User function is called each cycle for custom logic
+ * - funcPeriodic is called each cycle for custom logic
  */
-void run_helper(bool robotState, void (*funcState)()) {
-    std::string functionName = typeid(funcState).name();
+void run_helper(bool robotState, void (*funcInit)(), void (*funcPeriodic)()) {
     Scheduler::getInstance().setRobotEnabled(robotState);
     Scheduler::getInstance().cancelAll();
 
-    while (true) {
-        // Mark the start of this iteration
-        static uint32_t lastTick = pros::millis();
-        uint32_t iterationStart = pros::millis();
-        lastTick = iterationStart;
+    if (funcInit) funcInit();
 
-        funcState();
+    while (true) {
+        uint32_t iterationStart = pros::millis();
+
+        funcPeriodic();
         Scheduler::getInstance().run();
 
         // Enforce minimum loop time (20 ms). If work took less than 20ms,
@@ -89,8 +91,8 @@ void initialize() {
  * the VEX Competition Switch, following either autonomous or opcontrol.
  * When the robot is enabled, this task will exit.
  */
-void disabled() { 
-    run_helper(false, robotDisabled);
+void disabled() {
+    run_helper(false, nullptr, robotDisabled);
 }
 
 /**
@@ -104,24 +106,28 @@ void disabled() {
  * This task will exit when the robot is enabled and autonomous or opcontrol starts.
  */
 void competition_initialize() {
-    run_helper(true, robotCompInit);
+    run_helper(true, nullptr, robotCompInit);
 }
 
 /**
  * @brief Called during autonomous period
- * 
+ *
  * Runs the user autonomous code. This function will be started in its own task
  * with the default priority and stack size whenever the robot is enabled via
  * the Field Management System or the VEX Competition Switch in the autonomous
  * mode. Alternatively, this function may be called in initialize or opcontrol
  * for non-competition testing purposes.
  *
+ * robotAutoInit() runs once, right when this task starts - the place to
+ * schedule the autonomous routine. robotAuto() then runs every cycle after
+ * that, same as the other states.
+ *
  * If the robot is disabled or communications is lost, the autonomous task
- * will be stopped. Re-enabling the robot will restart the task, not re-start it
- * from where it left off.
+ * will be stopped. Re-enabling the robot will restart the task from
+ * robotAutoInit() again, not resume it from where it left off.
  */
 void autonomous() {
-    run_helper(true, robotAuto);
+    run_helper(true, robotAutoInit, robotAuto);
 }
 
 /**
@@ -140,5 +146,5 @@ void autonomous() {
  * from where it left off.
  */
 void opcontrol() {
-    run_helper(true, robotTeleop);
+    run_helper(true, nullptr, robotTeleop);
 };

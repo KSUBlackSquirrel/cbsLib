@@ -177,7 +177,7 @@ void ButtonBinder::poll() {
  * @param threshold Minimum absolute value to trigger (0-127)
  */
 JoystickBinder::JoystickBinder(Controller* ctrl, pros::controller_analog_e_t stick, int threshold)
-    : m_controller(ctrl), m_stick(stick), m_threshold(threshold), km_command(nullptr), m_edge(Edge::None), m_prev(false), m_runningCommand(nullptr) {}
+    : m_controller(ctrl), m_stick(stick), m_threshold(threshold), km_command(nullptr), m_prev(false), m_edge(Edge::None), m_runningCommand(nullptr) {}
 
 /**
  * @brief Bind command to joystick crossing threshold (rising edge)
