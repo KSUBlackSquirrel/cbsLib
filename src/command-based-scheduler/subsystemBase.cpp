@@ -5,8 +5,8 @@
  * Provides the implementation for SubsystemBase, handling automatic registration
  * with the scheduler and default command management.
  */
-#include "custom/subsystem/subsystemBase.h"
-#include "custom/scheduler.h"
+#include "command-based-scheduler/subsystemBase.h"
+#include "command-based-scheduler/scheduler.h"
 
 // Static members
 Scheduler* SubsystemBase::m_globalScheduler = nullptr;

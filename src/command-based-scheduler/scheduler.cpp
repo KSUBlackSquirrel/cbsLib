@@ -5,7 +5,7 @@
  * Provides the implementation for the Scheduler singleton that manages all
  * command execution, subsystem updates, and controller input polling.
  */
-#include "main.h"
+#include "command-based-scheduler/api.h"
 
 /**
  * @brief Get the singleton scheduler instance
@@ -57,6 +57,14 @@ void Scheduler::setRobotEnabled(bool enabled) {
  */
 bool Scheduler::isRobotEnabled() const {
     return m_robotEnabled;
+}
+
+/**
+ * @brief Install a monitor that observes every scheduler loop
+ * @param monitor Monitor to notify, or nullptr to remove it
+ */
+void Scheduler::setLoopMonitor(LoopMonitor* monitor) {
+    m_loopMonitor = monitor;
 }
 
 /**
@@ -380,14 +388,15 @@ void Scheduler::setDefaultCommand(SubsystemBase* sub, CommandBase* cmd) {
  * 2. Poll controller inputs for button/joystick events
  * 3. Execute all running commands, finish/interrupt as needed
  * 4. Schedule default commands for idle subsystems
- * 5. Check for performance issues with watchdog
+ *
+ * If a LoopMonitor is installed, it's told when the loop starts, after each
+ * step, and when the loop ends.
  */
 void Scheduler::run() {
     // Early exit if scheduler is disabled
     if (!m_enabled) return;
-    
-    // Reset watchdog for new scheduler loop
-    m_watchdog.reset();
+
+    if (m_loopMonitor) m_loopMonitor->beginLoop();
 
     // ========================================================================
     // STEP 1: RUN SUBSYSTEM PERIODIC METHODS
@@ -397,7 +406,7 @@ void Scheduler::run() {
     for (SubsystemBase* subsystem : m_periodicSubsystems) {
         subsystem->periodic();
     }
-    m_watchdog.addEpoch("subsystems.periodic()");
+    if (m_loopMonitor) m_loopMonitor->phaseDone("subsystems.periodic()");
 
     // ========================================================================
     // STEP 2: POLL COMMAND SCHEDULING TRIGGERS
@@ -409,7 +418,7 @@ void Scheduler::run() {
     for (Controller* ctrl : m_controllers) {
         ctrl->poll();
     }
-    m_watchdog.addEpoch("controllers.poll()");
+    if (m_loopMonitor) m_loopMonitor->phaseDone("controllers.poll()");
 
     // ========================================================================
     // STEP 3: RUN/FINISH SCHEDULED COMMANDS
@@ -458,7 +467,7 @@ void Scheduler::run() {
             ++it;
         }
     }
-    m_watchdog.addEpoch("commands.execute()");
+    if (m_loopMonitor) m_loopMonitor->phaseDone("commands.execute()");
     
     // ========================================================================
     // STEP 4: SCHEDULE DEFAULT COMMANDS
@@ -483,14 +492,9 @@ void Scheduler::run() {
         schedule(cmd);
     }
     m_toSchedule.clear();
-    m_watchdog.addEpoch("defaults.schedule()");
-    
-    // Check for performance issues and warn if loop is slow
-    if (m_watchdog.hasSlowEpochs()) {
-        customPrint::printf("[SCHEDULER] WARNING: Slow loop detected!\n");
-        m_watchdog.printEpochs();
-    }
-    
+    if (m_loopMonitor) m_loopMonitor->phaseDone("defaults.schedule()");
+
+    if (m_loopMonitor) m_loopMonitor->endLoop();
 }
 
 /**

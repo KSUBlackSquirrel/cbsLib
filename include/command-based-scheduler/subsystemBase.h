@@ -19,8 +19,7 @@
 #ifndef SUBSYSTEM_H_
 #define SUBSYSTEM_H_
 
-#include "custom/globals.h"
-#include "custom/command/commandBase.h"
+#include "command-based-scheduler/commandBase.h"
 #include <vector>
 #include <memory>
 #include <functional>

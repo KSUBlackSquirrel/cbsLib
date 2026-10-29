@@ -36,17 +36,10 @@
 
 #include "api.h"
 
-#include "lemlib/api.hpp" // IWYU pragma: keep
 #include "pros/colors.hpp"
 
-#include "custom/scheduler.h"
-#include "custom/controller.h"
-#include "custom/globals.h"
-#include "custom/watchdog.h"
-#include "custom/print.h"
-
-#include "custom/subsystem/subsystemBase.h"
-#include "custom/command/commandBase.h"
+#include "command-based-scheduler/api.h"
+#include "globals.h"
 
 /**
  * Subsystem and command headers are NOT included here. Each one is only

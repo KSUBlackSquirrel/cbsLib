@@ -5,8 +5,8 @@
  * Provides the implementation for Controller, ButtonBinder, and JoystickBinder
  * classes that enable mapping controller inputs to commands.
  */
-#include "main.h"
-#include "custom/scheduler.h"
+#include "command-based-scheduler/api.h"
+#include "command-based-scheduler/scheduler.h"
 #include <vector>
 
 // Static members for deferred registration

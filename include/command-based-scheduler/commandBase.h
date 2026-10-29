@@ -19,9 +19,8 @@
 #ifndef COMMAND_H_
 #define COMMAND_H_
 
-#include "custom/globals.h"
-#include "custom/print.h"
 #include "pros/rtos.hpp"
+#include "pros/screen.hpp"
 #include <vector>
 #include <string>
 #include <memory>
@@ -42,12 +41,11 @@ class SubsystemBase;
  *
  * Used for programming errors that must never reach a match (e.g. two
  * commands in a ParallelCommandGroup requiring the same subsystem). Prints
- * the failure to both the terminal and the brain screen before aborting, so
- * the cause is visible instead of an unexplained crash.
+ * the failure to the brain screen before aborting, so the cause is visible
+ * instead of an unexplained crash.
  */
 [[noreturn]] inline void fatalCommandError(const std::string& message) {
-    customPrint::printf("FATAL COMMAND ERROR: %s\n", message.c_str());
-    customPrint::screenPrint(0, "FATAL: %s", message.c_str());
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "FATAL: %s", message.c_str());
     std::abort();
 }
 
@@ -101,7 +99,8 @@ public:
         m_runsWhenDisabled(false),
         m_isComposed(false)
     {}
-    
+    virtual ~CommandBase() = default;
+
     // ========================================================================
     // LIFECYCLE METHODS
     // ========================================================================
@@ -308,6 +307,28 @@ protected:
      * Used internally by scheduler to prevent scheduling composed commands.
      */
     bool isComposed() const { return m_isComposed; }
+};
+
+/**
+ * @brief Base class for your own commands - implements clone() for you
+ *
+ * The scheduler and command groups run copies of a command, made through
+ * clone(). Inheriting from CommandHelper<YourCommand> makes clone() copy
+ * every member of your command automatically, so you never write it:
+ *
+ *     class IntakeCommand : public CommandHelper<IntakeCommand> { ... };
+ *
+ * Members are copied as-is: pointer members (e.g. to a subsystem) point at
+ * the same object in every copy, which is what commands want.
+ */
+template <typename Derived>
+class CommandHelper : public CommandBase {
+public:
+    CommandBase* clone() const override {
+        Derived* copy = new Derived(static_cast<const Derived&>(*this));
+        copy->setComposed(false);
+        return copy;
+    }
 };
 
 // ============================================================================

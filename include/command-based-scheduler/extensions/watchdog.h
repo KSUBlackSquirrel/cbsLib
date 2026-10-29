@@ -1,32 +1,33 @@
 /**
  * @file watchdog.h
  * @brief Performance monitoring for scheduler loop timing
- * 
- * The watchdog tracks timing of each phase in the scheduler loop to identify
- * performance bottlenecks. When the loop takes longer than expected (>20ms),
- * it can print a breakdown showing which phase is slow.
- * 
- * Used internally by the scheduler for performance diagnostics.
+ *
+ * The watchdog times each phase of the scheduler loop to find performance
+ * bottlenecks. When a loop is slow (any phase over 5ms, or the whole loop
+ * over 20ms), it prints a breakdown of every phase to the terminal.
+ *
+ * Turn it on once, e.g. in robotInit():
+ *
+ *     #include "command-based-scheduler/extensions/watchdog.h"
+ *
+ *     Scheduler::getInstance().setLoopMonitor(&Watchdog::getInstance());
  */
 #ifndef WATCHDOG_H_
 #define WATCHDOG_H_
 
+#include "command-based-scheduler/scheduler.h"
+#include "pros/rtos.hpp"
+#include <cstdio>
 #include <vector>
 #include <string>
-#include "pros/rtos.hpp"
-#include "custom/print.h"
 
 /**
- * @brief Performance monitor for scheduler loop timing
- * 
- * Tracks execution time of different phases in the scheduler loop.
- * When loops are slow, prints a breakdown to help identify bottlenecks.
- * Internal use by scheduler.
+ * @brief LoopMonitor that reports slow scheduler loops to the terminal
  */
-class Watchdog {
+class Watchdog : public LoopMonitor {
 public:
     Watchdog() {}
-    
+
     /**
      * @brief Get the singleton watchdog instance
      * @return Reference to global watchdog
@@ -35,62 +36,65 @@ public:
         static Watchdog instance;
         return instance;
     }
-    
+
     /**
      * @brief Timing information for one phase of scheduler loop
      */
     struct Epoch {
-        std::string name;   ///< Name of the phase ("Controllers", "Commands", etc.)
+        std::string name;   ///< Name of the phase ("controllers.poll()", etc.)
         uint32_t timestamp; ///< Time since loop start (ms)
         uint32_t duration;  ///< Duration of this phase (ms)
     };
-    
+
     /**
-     * @brief Mark the start of a new timing phase
-     * @param name Name of the phase ("Controllers", "Commands", etc.)
-     * 
-     * Calculates duration of previous phase and records timing for this phase.
+     * @brief Clear the previous loop's timing and capture the start time
      */
-    void addEpoch(const std::string& name) {
+    void beginLoop() override {
+        m_epochs.clear();
+        uint32_t now = pros::millis();
+        m_startTime = now;
+        m_lastEpochTime = now;
+    }
+
+    /**
+     * @brief Record how long the phase that just finished took
+     * @param name Name of the phase
+     */
+    void phaseDone(const char* name) override {
         uint32_t currentTime = pros::millis();
 
         Epoch epoch;
         epoch.name = name;
         epoch.timestamp = currentTime - m_startTime;
         epoch.duration = currentTime - m_lastEpochTime;
-        
+
         m_epochs.push_back(epoch);
         m_lastEpochTime = currentTime;
     }
-    
+
     /**
-     * @brief Reset watchdog for new scheduler loop
-     *
-     * Called at the start of each scheduler cycle, before any work happens,
-     * to clear previous timing and capture the baseline timestamp that the
-     * first addEpoch() call measures against.
+     * @brief Print the phase breakdown if this loop was slow
      */
-    void reset() {
-        m_epochs.clear();
-        uint32_t now = pros::millis();
-        m_startTime = now;
-        m_lastEpochTime = now;
+    void endLoop() override {
+        if (hasSlowEpochs()) {
+            printf("[WATCHDOG] WARNING: Slow loop detected!\n");
+            printEpochs();
+        }
     }
-    
+
     /**
      * @brief Print performance summary showing all phase timings
-     * 
-     * Called when loop is slow to help diagnose performance issues.
+     *
      * Output includes each phase name and duration, plus total loop time.
      */
-    void printEpochs() {
-        customPrint::printf("[WATCHDOG] Performance Summary:\n");
+    void printEpochs() const {
+        printf("[WATCHDOG] Performance Summary:\n");
         for (const auto& epoch : m_epochs) {
-            customPrint::printf("  %s: %dms\n", epoch.name.c_str(), epoch.duration);
+            printf("  %s: %ldms\n", epoch.name.c_str(), static_cast<long>(epoch.duration));
         }
-        customPrint::printf("  Total Loop: %dms\n", getTotalTime());
+        printf("  Total Loop: %ldms\n", static_cast<long>(getTotalTime()));
     }
-    
+
     /**
      * @brief Get total time for current scheduler loop
      * @return Total loop time in milliseconds
@@ -99,12 +103,12 @@ public:
         if (m_epochs.empty()) return 0;
         return m_epochs.back().timestamp + m_epochs.back().duration;
     }
-    
+
     /**
      * @brief Check if any phase exceeded threshold or total loop is slow
      * @param thresholdMs Threshold for individual phases (default 5ms)
      * @return True if any phase is slow or total loop exceeds 20ms
-     * 
+     *
      * Scheduler loops should complete in ~20ms for 50Hz operation.
      */
     bool hasSlowEpochs(uint32_t thresholdMs = 5) const {
@@ -113,7 +117,7 @@ public:
                 return true;
             }
         }
-        return getTotalTime() > 20; // FRC loop should be ~20ms
+        return getTotalTime() > 20;
     }
 
 private:

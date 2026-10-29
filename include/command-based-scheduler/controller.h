@@ -18,8 +18,9 @@
 #define CONTROLLER_H_
 
 class Scheduler;
-#include "custom/command/commandBase.h"
-#include "custom/subsystem/subsystemBase.h"
+#include "command-based-scheduler/commandBase.h"
+#include "command-based-scheduler/subsystemBase.h"
+#include "pros/misc.hpp"
 #include <array>
 #include <vector>
 
@@ -249,5 +250,5 @@ private:
 
 
 
-#include "custom/scheduler.h"
+#include "command-based-scheduler/scheduler.h"
 #endif // CONTROLLER_H_

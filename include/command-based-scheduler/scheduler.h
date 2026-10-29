@@ -12,8 +12,8 @@
  * - Handle command interruption and completion
  * - Run subsystem periodic() methods continuously
  * - Poll controller inputs for button/joystick events
- * - Track performance with watchdog monitoring
- * 
+ * - Report loop timing to an optional LoopMonitor (e.g. the watchdog extension)
+ *
  * The scheduler is a singleton accessed via Scheduler::getInstance().
  * 
  * DO NOT modify this file unless you know what you are doing.
@@ -22,14 +22,42 @@
 #define SCHEDULER_H_
 
 class Controller;
-#include "custom/command/commandBase.h"
-#include "custom/subsystem/subsystemBase.h"
-#include "custom/watchdog.h"
+#include "command-based-scheduler/commandBase.h"
+#include "command-based-scheduler/subsystemBase.h"
 #include <vector>
 #include <memory>
 #include <unordered_set>
 #include <unordered_map>
 #include <functional>
+
+/**
+ * @brief Hooks for observing each scheduler loop
+ *
+ * The scheduler calls these around every run() cycle, so a monitor can time
+ * the loop without the scheduler knowing what it does with that timing. The
+ * watchdog extension implements this; install one with
+ * Scheduler::getInstance().setLoopMonitor(&monitor).
+ */
+class LoopMonitor {
+public:
+    virtual ~LoopMonitor() = default;
+
+    /**
+     * @brief Called at the start of each scheduler loop, before any work
+     */
+    virtual void beginLoop() = 0;
+
+    /**
+     * @brief Called after each phase of the loop finishes
+     * @param name Phase that just finished ("subsystems.periodic()", etc.)
+     */
+    virtual void phaseDone(const char* name) = 0;
+
+    /**
+     * @brief Called at the end of each scheduler loop, after all phases
+     */
+    virtual void endLoop() = 0;
+};
 
 /**
  * @brief Central scheduler for command-based robot control
@@ -216,7 +244,17 @@ public:
      * @return True if robot is enabled
      */
     bool isRobotEnabled() const;
-    
+
+    // Loop monitoring
+
+    /**
+     * @brief Install a monitor that observes every scheduler loop
+     * @param monitor Monitor to notify (must outlive the scheduler), or nullptr to remove it
+     *
+     * No monitor is installed by default.
+     */
+    void setLoopMonitor(LoopMonitor* monitor);
+
     // Utility methods
     
     /**
@@ -310,8 +348,8 @@ private:
     std::vector<std::function<void(CommandBase*)>> m_finishActions;     ///< Finish callbacks
     std::vector<std::function<void(CommandBase*)>> m_interruptActions;  ///< Interrupt callbacks
     
-    // Performance monitoring
-    Watchdog m_watchdog;  ///< Performance tracking for slow loops
+    // Loop monitoring
+    LoopMonitor* m_loopMonitor = nullptr;  ///< Optional observer of each run() cycle
 };
 
 #endif // SCHEDULER_H_

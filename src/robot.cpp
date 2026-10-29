@@ -16,8 +16,9 @@
  * The autonomous period (robotAutoInit()/robotAuto()) lives in its own file,
  * src/auto.cpp, so this file stays focused on wiring/bindings.
  *
- * Follow the templates in include/custom/command/ and include/custom/subsystem/
- * when adding new functionality.
+ * Everything named example* is working starter code - replace it with your
+ * own subsystems and commands. Start new ones by copying the templates in
+ * include/command-based-scheduler/templates/.
  *
  * ----------------------------------------------------------------------------
  * SUBSYSTEMS AND COMMANDS ARE PLAIN OBJECTS
@@ -33,8 +34,8 @@
  * Scheduler::schedule()), take the address with "&foo".
  *
  * This works because these are global objects, constructed before main()
- * even runs. SubsystemBase already queues itself for scheduler registration
- * until the scheduler exists (see SubsystemBase::m_pendingSubsystems), so
+ * even runs. SubsystemBase queues itself for scheduler registration until
+ * the scheduler exists (see SubsystemBase::m_pendingSubsystems), so
  * subsystems/commands are fully built and ready by the time initialize()
  * calls robotInit() below.
  *
@@ -47,8 +48,8 @@
 
 // Include the subsystem/command headers this file uses. When you add your
 // own, #include them here too - no need to touch main.h.
-#include "custom/subsystem/template_subsystem.h"
-#include "custom/command/template_command.h"
+#include "subsystems/example_subsystem.h"
+#include "commands/example_command.h"
 
 // ============================================================================
 // CONTROLLER
@@ -60,11 +61,7 @@ Controller controller(global::drive::kMainControllerID);
 // ============================================================================
 // One subsystem per physical part of the robot (drive, intake, lift, etc.).
 // Each is automatically registered with the scheduler as soon as it's built.
-//
-// TODO: Replace this with your real subsystems, e.g.:
-//     DriveSubsystem   driveSub;
-//     IntakeSubsystem  intakeSub;
-TemplateSubsystem exampleSub;
+ExampleSubsystem exampleSub;
 
 // ============================================================================
 // COMMANDS
@@ -72,11 +69,23 @@ TemplateSubsystem exampleSub;
 // One command per robot behavior. Commands take a pointer ("&subsystem") to
 // every subsystem they control, so they must be declared below those
 // subsystems.
-//
-// TODO: Replace this with your real commands, e.g.:
-//     DriveCommand  driveCmd{&driveSub, &controller};
-//     IntakeCommand intakeCmd{&intakeSub};
-TemplateCommand exampleCmd{&exampleSub};
+
+// The same command class with different arguments gives different behaviors.
+ExampleCommand exampleToTargetCmd{&exampleSub, global::example::kTargetPosition};
+ExampleCommand exampleToZeroCmd{&exampleSub, 0};
+
+// Decorators wrap a command with extra behavior: this one gives up after 3s
+// if the motor never reaches the target (e.g. something is blocking it).
+auto exampleToTargetTimedCmd = exampleToTargetCmd.withTimeout(3.0);
+
+// Factory methods build simple commands from a lambda - no class needed.
+// run() repeats until cancelled, runOnce() runs a single time and ends.
+auto exampleJoystickCmd = exampleSub.run([] {
+    // Joystick reads -127 to 127; setSpeed() takes -100 to 100.
+    exampleSub.setSpeed(controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y) * 100 / 127);
+});
+auto exampleSpinCmd  = exampleSub.run([] { exampleSub.setSpeed(50); });
+auto exampleResetCmd = exampleSub.runOnce([] { exampleSub.resetPosition(); });
 
 // ============================================================================
 // BUTTON BINDINGS
@@ -87,7 +96,8 @@ TemplateCommand exampleCmd{&exampleSub};
 // - onFalse(cmd)   : run once when the button is released
 //
 // Buttons: A, B, X, Y, UP, DOWN, LEFT, RIGHT, L1, L2, R1, R2
-// Bindings take a pointer to the command: "&exampleCmd".
+// Joysticks: LeftJoyX/LeftJoyY/RightJoyX/RightJoyY(threshold) bind the same way
+// Bindings take a pointer: "&exampleToZeroCmd", or ".get()" for the auto ones.
 
 /**
  * @brief Configure button and joystick bindings
@@ -95,10 +105,10 @@ TemplateCommand exampleCmd{&exampleSub};
  * Called once from initialize() to wire up all controller input.
  */
 void configureBindings() {
-    // TODO: Replace with your real bindings, e.g.:
-    //     controller.R1().whileTrue(&intakeCmd);
-    //     controller.A().onTrue(&shootCmd);
-    controller.R1().whileTrue(&exampleCmd);
+    controller.A().onTrue(exampleToTargetTimedCmd.get());   // move to target, give up after 3s
+    controller.B().onTrue(&exampleToZeroCmd);               // move back to 0
+    controller.R1().whileTrue(exampleSpinCmd.get());        // spin while held
+    controller.X().onFalse(exampleResetCmd.get());          // zero the position on release
 }
 
 // ============================================================================
@@ -124,8 +134,9 @@ void configureBindings() {
  * Note: Button bindings are configured separately in configureBindings().
  */
 void robotInit() {
-    // TODO: Set your default commands here, e.g.:
-    //     driveSub.setDefaultCommand(&driveCmd);
+    // Runs whenever no other command is using exampleSub, and resumes after
+    // one ends - e.g. joystick control comes back once A's move finishes.
+    exampleSub.setDefaultCommand(exampleJoystickCmd.get());
 }
 
 /**
@@ -148,7 +159,7 @@ void robotCompInit() {
 }
 
 // robotAutoInit() and robotAuto() (the autonomous period) live in
-// src/auto.cpp instead of here - see that file for the routine itself.
+// src/auto.cpp - see that file for the routine itself.
 
 /**
  * @brief Called repeatedly during the teleoperated period (~50 times/second)
@@ -159,6 +170,4 @@ void robotCompInit() {
  * logic here bypasses the scheduler's subsystem-conflict protection.
  */
 void robotTeleop() {
-    // TODO: Add your telemetry here, e.g.:
-    //     customPrint::screenPrint(1, "Example: %s", exampleSub.getCurrentCommand() ? "busy" : "idle");
 }

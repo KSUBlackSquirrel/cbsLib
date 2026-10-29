@@ -10,11 +10,13 @@
  * - Sensor ports  
  * - Physical dimensions (wheel diameter, gear ratios, etc.)
  * - Control parameters (PID constants, speed limits, etc.)
+ *
+ * Everything here is a suggestion - keep, change or delete any of it.
  */
 #pragma once
 
+#include "pros/misc.hpp"
 #include "pros/motors.hpp"
-#include "lemlib/api.hpp"
 
 
 namespace global {
@@ -53,13 +55,16 @@ const static pros::controller_id_e_t kMainControllerID = pros::E_CONTROLLER_MAST
 } // namespace drive
 
 /**
- * @brief Example namespace for organizing subsystem constants
- * 
+ * @brief ExampleSubsystem configuration
+ *
  * Copy this pattern when adding constants for your subsystems.
  * Organize related constants together in namespaces.
  */
 namespace example {
-    // const auto example = NULL;
+const int kMotorPort = 1;                                   ///< Smart port of the example motor
+const pros::MotorGears kGearset = pros::MotorGears::green;  ///< 200 RPM cartridge
+const double kPositionTolerance = 10;                       ///< Degrees from target that count as "there"
+const double kTargetPosition = 900;                         ///< Degrees the A button moves to (2.5 turns)
 } // namespace example
 
 
