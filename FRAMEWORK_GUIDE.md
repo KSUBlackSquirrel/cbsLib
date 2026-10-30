@@ -1,43 +1,46 @@
-# Command Framework Directory Structure
+# Command-Based Scheduler Guide
 
 This guide explains how the command-based framework is organized and where to put your code.
 
 ## Directory Structure
 
 ```
-include/custom/
-├── command/
-│   ├── commandBase.h          # Base class for all commands
-│   ├── template_command.h     # Template for new commands (COPY THIS!)
-│   └── [your_command.h]       # Your command here
+include/
+├── command-based-scheduler/       # The library - replaced on upgrade, don't edit
+│   ├── api.h                      # Single include for the whole library
+│   ├── commandBase.h              # CommandBase, CommandHelper, built-in commands, groups
+│   ├── subsystemBase.h            # SubsystemBase + command factory methods
+│   ├── controller.h               # Controller bindings
+│   ├── scheduler.h                # Command scheduler + LoopMonitor hook
+│   ├── templates/
+│   │   ├── template_subsystem.h   # Blank subsystem
+│   │   └── template_command.h     # Blank command
+│   └── extensions/
+│       └── watchdog.h             # Optional slow-loop reporting
 │
-├── subsystem/
-│   ├── subsystemBase.h        # Base class for all subsystems
-│   ├── template_subsystem.h   # Template for new subsystems (COPY THIS!)
-│   └── [your_subsystem.h]     # Your subsystem here
+├── subsystems/
+│   ├── example_subsystem.h        # Working example (starter code)
+│   └── [yourSubsystem.h]          # Your subsystems here
 │
-├── controller.h               # Controller bindings
-├── scheduler.h                # Command scheduler
-├── globals.h                  # Global constants and utilities
-└── print.h                    # Formatted printing utilities
+├── commands/
+│   ├── example_command.h          # Working example (starter code)
+│   └── [yourCommand.h]            # Your commands here
+│
+├── globals.h                      # Your constants and utilities
+└── main.h                         # Includes the library and globals.h
 
 src/
-├── main.cpp                   # PROS entry point (opcontrol, autonomous, etc.)
-├── robot.cpp                  # Robot configuration (subsystems, commands, bindings)
-├── auto.cpp                   # Autonomous routine (robotAutoInit / robotAuto)
-│
-└── custom/
-    ├── command/
-    │   ├── driveCommand.cpp       # Drive command implementation (if needed)
-    │   └── [your_command.cpp]     # Your command implementation (if needed)
-    │
-    ├── subsystem/
-    │   ├── driveSubsystem.cpp     # Drive subsystem implementation (if needed)
-    │   └── [your_subsystem.cpp]   # Your subsystem implementation (if needed)
-    │
-    ├── controller.cpp             # Controller implementation
-    └── scheduler.cpp              # Scheduler implementation
+├── main.cpp                       # PROS entry point (opcontrol, autonomous, etc.)
+├── robot.cpp                      # Robot configuration (subsystems, commands, bindings)
+├── auto.cpp                       # Autonomous routine (robotAutoInit / robotAuto)
+├── subsystems/                    # Your subsystem .cpp files (if needed)
+├── commands/                      # Your command .cpp files (if needed)
+└── command-based-scheduler/       # Library implementation - don't edit
 ```
+
+Everything under `command-based-scheduler/` belongs to the library and is replaced when you
+upgrade it. Everything else is yours: the starter code (`robot.cpp`, `auto.cpp`, `globals.h`,
+the examples) is copied in once and never overwritten, so change or delete any of it.
 
 ## Declaring Subsystems and Commands in robot.cpp
 
@@ -127,32 +130,76 @@ a fresh run each time.
 
 ## How to Add New Functionality
 
-### Adding a New Command
+### Generating a Subsystem or Command
 
-1. Copy `include/custom/command/template_command.h`
+From the project folder, in the PROS terminal:
+
+```
+make subsystem NAME=Intake
+make command NAME=SpinIntake SUBSYSTEM=Intake
+make command NAME=Rumble
+```
+
+- `NAME=Intake` creates `IntakeSubsystem` in `include/subsystems/intakeSubsystem.h` -
+  `Subsystem`/`Command` is added to the name if you leave it off.
+- `SUBSYSTEM` is optional. With it, the command takes a pointer to that subsystem and
+  requires it; without it, the command has no requirements.
+- The `#include` and a declaration (`IntakeSubsystem intakeSub;`,
+  `SpinIntakeCommand spinIntakeCmd{&intakeSub};`) are added to `robot.cpp` above its
+  `cbs:includes`, `cbs:subsystems` and `cbs:commands` marker comments. Button bindings are
+  up to you - the command prints a suggestion.
+- To only create the file and print the lines to add yourself, put
+  `CBS_AUTO_REGISTER:=0` in your `Makefile`.
+
+The generator never overwrites an existing file.
+
+### Writing a Command by Hand
+
+1. Copy `include/command-based-scheduler/templates/template_command.h` into `include/commands/`
 2. Rename the file (e.g., `intakeCommand.h`)
-3. Rename the class (e.g., `TemplateCommand` → `IntakeCommand`)
+3. Rename the class in both places on the class line:
+   `class IntakeCommand : public CommandHelper<IntakeCommand>`
 4. Update the subsystem pointer type
 5. Implement the lifecycle methods (initialize, execute, end, isFinished)
-6. If your command has complex logic, create `src/custom/command/intakeCommand.cpp`
+6. If your command has complex logic, create `src/commands/intakeCommand.cpp`
 7. Register the command in `robot.cpp` - one line, built immediately, below the subsystem it points to:
    ```cpp
    IntakeCommand intakeCmd{&intakeSub};
    controller.R1().whileTrue(&intakeCmd);
    ```
 
-### Adding a New Subsystem
+`CommandHelper<IntakeCommand>` gives the command a `clone()` that copies every member - the
+scheduler and command groups run copies, so the class name inside `<>` must match the class.
 
-1. Copy `include/custom/subsystem/template_subsystem.h`
+### Writing a Subsystem by Hand
+
+1. Copy `include/command-based-scheduler/templates/template_subsystem.h` into `include/subsystems/`
 2. Rename the file (e.g., `intakeSubsystem.h`)
 3. Rename the class (e.g., `TemplateSubsystem` → `IntakeSubsystem`)
 4. Add motor/sensor declarations in the private section
 5. Implement control methods (setSpeed, stop, etc.)
-6. If your subsystem has complex logic, create `src/custom/subsystem/intakeSubsystem.cpp`
+6. If your subsystem has complex logic, create `src/subsystems/intakeSubsystem.cpp`
 7. Create the subsystem in `robot.cpp` - one line, built immediately:
    ```cpp
    IntakeSubsystem intakeSub;
    ```
+
+### Commands Without a Class
+
+For simple behaviors, a subsystem's factory methods build a command from a lambda:
+
+```cpp
+auto spinCmd  = intakeSub.run([] { intakeSub.setSpeed(50); });             // until cancelled
+auto resetCmd = intakeSub.runOnce([] { intakeSub.resetPosition(); });      // once
+auto pulseCmd = intakeSub.runFor([] { intakeSub.setSpeed(100); }, 0.5);    // for 0.5s
+auto homeCmd  = intakeSub.runUntil([] { intakeSub.setSpeed(-30); },
+                                   [] { return intakeSub.isHome(); });      // until true
+
+controller.R1().whileTrue(spinCmd.get());
+```
+
+Any command can be wrapped with a decorator: `cmd.withTimeout(3.0)` ends it after 3 seconds,
+`cmd.andThen(&next)` runs another command after it.
 
 ## Command Framework Best Practices
 
@@ -303,22 +350,41 @@ Use `periodic()` for continuous updates:
 ```cpp
 void periodic() override {
     // Update sensor readings
-    m_position = m_encoder.get_value();
-    
+    m_position = m_motor.get_position();
+
     // Safety checks
     if (m_motor.get_temperature() > 55) {
         m_motor.move(0);
-        customPrint::printf("Motor overheating!\n");
     }
-    
-    // Telemetry
-    if (m_debugEnabled) {
-        customPrint::printf("Position: %d\n", m_position);
-    }
+
+    // Telemetry on the brain screen
+    pros::screen::print(pros::E_TEXT_MEDIUM, 1, "Position: %.0f", m_position);
 }
 ```
 
 **Why:** `periodic()` runs continuously without any commands having to run. Perfect for monitoring and safety checking.
+
+## Extensions
+
+Extensions are optional add-ons, installed separately from the library and turned on in your
+code.
+
+### Watchdog
+
+Times each phase of the scheduler loop and prints a breakdown to the terminal whenever a loop
+is slow (any phase over 5ms, or the whole loop over 20ms). Turn it on in `robotInit()`:
+
+```cpp
+#include "command-based-scheduler/extensions/watchdog.h"
+
+void robotInit() {
+    Scheduler::getInstance().setLoopMonitor(&Watchdog::getInstance());
+}
+```
+
+The watchdog is a `LoopMonitor`. To measure the loop your own way, implement
+`beginLoop()`, `phaseDone(name)` and `endLoop()` in your own class and pass it to
+`setLoopMonitor()` instead.
 
 ## Naming Conventions
 
@@ -342,14 +408,18 @@ const double kWheelDiameter = 3.25;
 // Parameters: camelCase (no prefix)
 void setSpeed(int speed);
 void DriveCommand(DriveSubsystem* subsystem);
+
+// Files: camelCase, named after the class
+intakeSubsystem.h
+spinIntakeCommand.h
 ```
 
-## Quick Start Examples
+## Quick Start Example
 
 ### Simple Button-Controlled Subsystem
 
 ```cpp
-// 1. Create subsystem (intakeSubsystem.h)
+// 1. Create subsystem (include/subsystems/intakeSubsystem.h)
 class IntakeSubsystem : public SubsystemBase {
 private:
     pros::Motor m_motor;
@@ -361,8 +431,8 @@ public:
     // from the class name for you via RTTI.
 };
 
-// 2. Create command (intakeCommand.h)
-class IntakeCommand : public CommandBase {
+// 2. Create command (include/commands/intakeCommand.h)
+class IntakeCommand : public CommandHelper<IntakeCommand> {
 private:
     IntakeSubsystem* m_subsystem;
 public:
@@ -372,7 +442,6 @@ public:
     void execute() override { m_subsystem->intake(); }
     void end(bool interrupted) override { m_subsystem->stop(); }
     bool isFinished() override { return false; }
-    CommandBase* clone() const override { return new IntakeCommand(m_subsystem); }
 };
 
 // 3. Register in robot.cpp - declare and construct in one line. Subsystems
