@@ -50,6 +50,7 @@
 // own, #include them here too - no need to touch main.h.
 #include "subsystems/example_subsystem.h"
 #include "commands/example_command.h"
+// cbs:includes - "make subsystem" / "make command" add their #include above this line
 
 // ============================================================================
 // CONTROLLER
@@ -62,6 +63,7 @@ Controller controller(global::drive::kMainControllerID);
 // One subsystem per physical part of the robot (drive, intake, lift, etc.).
 // Each is automatically registered with the scheduler as soon as it's built.
 ExampleSubsystem exampleSub;
+// cbs:subsystems - "make subsystem NAME=..." adds new subsystems above this line
 
 // ============================================================================
 // COMMANDS
@@ -86,6 +88,7 @@ auto exampleJoystickCmd = exampleSub.run([] {
 });
 auto exampleSpinCmd  = exampleSub.run([] { exampleSub.setSpeed(50); });
 auto exampleResetCmd = exampleSub.runOnce([] { exampleSub.resetPosition(); });
+// cbs:commands - "make command NAME=..." adds new commands above this line
 
 // ============================================================================
 // BUTTON BINDINGS
