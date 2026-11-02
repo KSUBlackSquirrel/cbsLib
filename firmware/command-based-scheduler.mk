@@ -1,4 +1,9 @@
-# Command-Based Scheduler - code generators
+# Command-Based Scheduler - project setup and code generators
+#
+# Run once after "pros c apply command-based-scheduler" in a new project, to
+# replace PROS's demo main.cpp/main.h and create the standard folders:
+#
+#     make cbs-patch
 #
 # Create a new subsystem or command from the templates in
 # include/command-based-scheduler/templates/, from the project folder:
@@ -19,12 +24,23 @@
 #     CBS_AUTO_REGISTER:=0
 
 CBS_AUTO_REGISTER?=1
-CBS_GENERATOR:=$(FWDIR)/command-based-scheduler-new.sh
+CBS_SCRIPTS:=$(FWDIR)/command-based-scheduler
 
-.PHONY: subsystem command
+.PHONY: cbs-patch subsystem command
+
+cbs-patch:
+	@sh "$(CBS_SCRIPTS)/patch.sh" "$(FORCE)"
 
 subsystem:
-	@sh "$(CBS_GENERATOR)" subsystem "$(NAME)" "" "$(CBS_AUTO_REGISTER)"
+	@sh "$(CBS_SCRIPTS)/new.sh" subsystem "$(NAME)" "" "$(CBS_AUTO_REGISTER)"
 
 command:
-	@sh "$(CBS_GENERATOR)" command "$(NAME)" "$(SUBSYSTEM)" "$(CBS_AUTO_REGISTER)"
+	@sh "$(CBS_SCRIPTS)/new.sh" command "$(NAME)" "$(SUBSYSTEM)" "$(CBS_AUTO_REGISTER)"
+
+# Nothing starts the scheduler until main.cpp calls Scheduler::begin() -
+# remind projects that haven't run "make cbs-patch" yet
+ifeq ($(filter cbs-patch subsystem command,$(MAKECMDGOALS)),)
+ifeq ($(shell grep -l "Scheduler::getInstance().begin()" $(SRCDIR)/*.cpp 2>/dev/null),)
+$(warning Command-Based Scheduler: nothing in src/ starts the scheduler - run "make cbs-patch" once to set up main.cpp)
+endif
+endif

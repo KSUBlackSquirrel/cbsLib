@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief Main program entry points for robot lifecycle
- * 
+ *
  * This file contains the PROS framework entry points that are called during
  * different robot states (initialize, disabled, autonomous, opcontrol).
  * Each entry point calls user-defined functions from robot.cpp through the
@@ -18,86 +18,45 @@ extern void robotAutoInit();
 extern void robotAuto();
 extern void robotTeleop();
 
-const static uint32_t kMinLoopMs = 20;
-
-/**
- * @brief Helper function to run robot state with scheduler loop
- * @param robotState Whether robot is enabled (true) or disabled (false)
- * @param funcInit User function to call once, before the loop starts (or nullptr for none)
- * @param funcPeriodic User function to call every cycle (robotDisabled, robotAuto, etc.)
- *
- * This helper manages the scheduler loop for each robot state, ensuring:
- * - Scheduler knows robot enabled/disabled state
- * - All previous commands are canceled when state changes
- * - funcInit (if given) runs exactly once per entry into this state - the
- *   place to schedule a one-shot routine (see robotAutoInit())
- * - Loop runs at consistent 20ms intervals (~50Hz)
- * - funcPeriodic is called each cycle for custom logic
- */
-void run_helper(bool robotState, void (*funcInit)(), void (*funcPeriodic)()) {
-    Scheduler::getInstance().setRobotEnabled(robotState);
-    Scheduler::getInstance().cancelAll();
-
-    if (funcInit) funcInit();
-
-    while (true) {
-        uint32_t iterationStart = pros::millis();
-
-        funcPeriodic();
-        Scheduler::getInstance().run();
-
-        // Enforce minimum loop time (20 ms). If work took less than 20ms,
-        // sleep the remainder. Otherwise continue immediately.
-        uint32_t elapsed = pros::millis() - iterationStart;
-        if (elapsed < kMinLoopMs) {
-            pros::delay(kMinLoopMs - elapsed);
-        }
-
-    }
-}
-
 /**
  * @brief Called once when the program starts
- * 
+ *
  * This function runs once when the robot powers on. It sets up the command-based
  * framework before any competition modes begin.
- * 
+ *
  * Initialization order:
- * 1. SubsystemBase::setScheduler() - Enables auto-registration for subsystems
- * 2. Controller::setScheduler() - Enables auto-registration for controllers
- * 3. Scheduler is disabled initially (robot not enabled yet)
- * 4. Scheduler is enabled for processing
- * 5. robotInit() - User initialization code
- * 6. configureBindings() - Set up button/joystick bindings
- * 
+ * 1. Scheduler::begin() - registers subsystems/controllers and starts the scheduler
+ * 2. robotInit() - User initialization code
+ * 3. configureBindings() - Set up button/joystick bindings
+ *
  * Keep this function fast - long operations here will block competition modes.
  */
 void initialize() {
-    SubsystemBase::setScheduler(&Scheduler::getInstance());
-    Controller::setScheduler(&Scheduler::getInstance());
-    
-    Scheduler::getInstance().setRobotEnabled(false);
-    Scheduler::getInstance().enable();
-    
+    Scheduler::getInstance().begin();
+
     robotInit();
-    
+
     configureBindings();
 }
 
 /**
  * @brief Called when robot is disabled
- * 
+ *
  * Runs while the robot is in the disabled state of Field Management System or
  * the VEX Competition Switch, following either autonomous or opcontrol.
  * When the robot is enabled, this task will exit.
+ *
+ * Every state below runs the scheduler through Scheduler::runState(), which
+ * cancels all previous commands, calls the init function (if given) once,
+ * then calls the periodic function and the scheduler every 20ms (~50Hz).
  */
 void disabled() {
-    run_helper(false, nullptr, robotDisabled);
+    Scheduler::getInstance().runState(false, nullptr, robotDisabled);
 }
 
 /**
  * @brief Called before autonomous when connected to competition control
- * 
+ *
  * Runs after initialize(), and before autonomous when connected to the Field
  * Management System or the VEX Competition Switch. This is intended for
  * competition-specific initialization routines, such as an autonomous selector
@@ -106,7 +65,7 @@ void disabled() {
  * This task will exit when the robot is enabled and autonomous or opcontrol starts.
  */
 void competition_initialize() {
-    run_helper(true, nullptr, robotCompInit);
+    Scheduler::getInstance().runState(true, nullptr, robotCompInit);
 }
 
 /**
@@ -127,12 +86,12 @@ void competition_initialize() {
  * robotAutoInit() again, not resume it from where it left off.
  */
 void autonomous() {
-    run_helper(true, robotAutoInit, robotAuto);
+    Scheduler::getInstance().runState(true, robotAutoInit, robotAuto);
 }
 
 /**
  * @brief Called during teleoperated period
- * 
+ *
  * Runs the operator control code. This function will be started in its own task
  * with the default priority and stack size whenever the robot is enabled via
  * the Field Management System or the VEX Competition Switch in the operator
@@ -146,5 +105,5 @@ void autonomous() {
  * from where it left off.
  */
 void opcontrol() {
-    run_helper(true, nullptr, robotTeleop);
-};
+    Scheduler::getInstance().runState(true, nullptr, robotTeleop);
+}

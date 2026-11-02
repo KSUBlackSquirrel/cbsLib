@@ -17,6 +17,47 @@ Scheduler& Scheduler::getInstance() {
 }
 
 /**
+ * @brief Connect subsystems and controllers to the scheduler and start it
+ *
+ * Subsystems and controllers constructed before this (globals) are waiting
+ * in pending lists; setScheduler() registers them.
+ */
+void Scheduler::begin() {
+    SubsystemBase::setScheduler(this);
+    Controller::setScheduler(this);
+
+    setRobotEnabled(false);
+    enable();
+}
+
+/**
+ * @brief Run the scheduler for one competition state - never returns
+ *
+ * Each loop takes at least kMinLoopMs: if the work finished early, the task
+ * sleeps for the rest of it.
+ */
+void Scheduler::runState(bool robotEnabled, void (*onEnter)(), void (*periodic)()) {
+    const uint32_t kMinLoopMs = 20;
+
+    setRobotEnabled(robotEnabled);
+    cancelAll();
+
+    if (onEnter) onEnter();
+
+    while (true) {
+        uint32_t iterationStart = pros::millis();
+
+        if (periodic) periodic();
+        run();
+
+        uint32_t elapsed = pros::millis() - iterationStart;
+        if (elapsed < kMinLoopMs) {
+            pros::delay(kMinLoopMs - elapsed);
+        }
+    }
+}
+
+/**
  * @brief Construct the scheduler
  */
 Scheduler::Scheduler() = default;

@@ -78,7 +78,29 @@ public:
      * @return Reference to the global scheduler
      */
     static Scheduler& getInstance();
-    
+
+    // Robot program wiring - called from main.cpp
+
+    /**
+     * @brief Connect subsystems and controllers to the scheduler and start it
+     *
+     * Call once, at the top of initialize(). Subsystems and controllers
+     * declared as globals register themselves here, so default commands and
+     * button bindings can be set up right after this returns.
+     */
+    void begin();
+
+    /**
+     * @brief Run the scheduler for one competition state - never returns
+     * @param robotEnabled False for disabled(), true for every other state
+     * @param onEnter Called once before the loop starts (or nullptr)
+     * @param periodic Called every loop, before the scheduler runs (or nullptr)
+     *
+     * Cancels every running command, then calls run() every 20ms. PROS ends
+     * the task when the competition state changes.
+     */
+    [[noreturn]] void runState(bool robotEnabled, void (*onEnter)() = nullptr, void (*periodic)() = nullptr);
+
     // Core scheduling methods
     
     /**

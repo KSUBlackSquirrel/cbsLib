@@ -38,46 +38,30 @@ src/
 └── command-based-scheduler/       # Library implementation - don't edit
 ```
 
-Everything under `command-based-scheduler/` belongs to the library and is replaced when you
-upgrade it. Everything else is yours: the starter code (`robot.cpp`, `auto.cpp`, `globals.h`,
-the examples) is copied in once and never overwritten, so change or delete any of it.
+Everything under `command-based-scheduler/` belongs to the library and is replaced when you upgrade it. Everything else is yours: the starter code (`robot.cpp`, `auto.cpp`, `globals.h`, the examples) is copied in once and never overwritten, so change or delete any of it.
 
 ## Declaring Subsystems and Commands in robot.cpp
 
-Subsystems and commands are declared as plain global objects in `robot.cpp`,
-constructed in the same line they're declared:
+Subsystems and commands are plain global objects in `robot.cpp`, constructed in the same line they're declared:
 
 ```cpp
 IntakeSubsystem intakeSub;              // built immediately
 IntakeCommand   intakeCmd{&intakeSub};   // built immediately, takes a pointer
 ```
 
-Wherever the framework wants a pointer (a button binding, a command group,
-`Scheduler::schedule()`), just take the address with `&`.
+Wherever the framework wants a pointer (a button binding, a command group, `Scheduler::schedule()`), take the address with `&`.
 
 ### Why this works
 
-These objects are constructed before `main()` even runs (that's how C++
-global objects work). `SubsystemBase`'s constructor already knows to handle
-this: if the scheduler doesn't exist yet, it queues itself in a pending list
-and registers for real the moment `SubsystemBase::setScheduler()` runs from
-`initialize()`. `Controller` does the same thing. So by the time `robotInit()`
-and `configureBindings()` run, every subsystem and command above them is
-fully constructed and already registered - nothing extra to do.
+These objects are constructed before `main()` runs (that's how C++ global objects work). `SubsystemBase`'s constructor handles this: when the scheduler doesn't exist at that point, the subsystem queues itself in a pending list and registers the moment `Scheduler::begin()` runs from `initialize()`. `Controller` does the same. So by the time `robotInit()` and `configureBindings()` run, every subsystem and command above them is fully constructed and registered, with nothing extra to do.
 
 ### The one rule: declare things in dependency order
 
-A command's constructor takes a pointer to the subsystem(s) it needs, so that
-subsystem must be declared *above* the command, top to bottom in the file.
-The compiler enforces this for you: referencing a name before its
-declaration is a compile error, not a runtime crash.
+A command's constructor takes a pointer to the subsystem(s) it needs, so that subsystem is declared *above* the command, top to bottom in the file. The compiler enforces this for you: referencing a name before its declaration is a compile error, not a runtime crash.
 
-### The one gotcha: default commands still belong in `robotInit()`
+### The one gotcha: default commands belong in `robotInit()`
 
-`subsystem.setDefaultCommand(cmd)` silently does nothing if the scheduler
-isn't registered yet - and at the point subsystems/commands are declared at
-file scope, it isn't. Always wire default commands from inside `robotInit()`,
-never at file scope:
+`subsystem.setDefaultCommand(cmd)` silently does nothing while the scheduler isn't registered, and at file scope (where subsystems and commands are declared) it isn't. Always wire default commands from inside `robotInit()`, never at file scope:
 
 ```cpp
 DriveSubsystem driveSub;
@@ -90,15 +74,7 @@ void robotInit() {
 
 ### Autonomous: `robotAutoInit()` vs `robotAuto()`
 
-Every other lifecycle function (`robotDisabled()`, `robotCompInit()`,
-`robotTeleop()`) runs every cycle (~50 times/second) for the whole state and
-lives in `robot.cpp`. Autonomous is the one exception, in both timing and
-location: it also gets `robotAutoInit()`, which runs exactly once, right
-when autonomous starts, and both functions live in their own file,
-`src/auto.cpp`, so a growing routine doesn't clutter `robot.cpp`'s
-subsystem/command/binding setup. `auto.cpp` reaches the subsystems it needs
-with an `extern` declaration for each one, since they're still owned by
-`robot.cpp`:
+Every other lifecycle function (`robotDisabled()`, `robotCompInit()`, `robotTeleop()`) runs every cycle (~50 times/second) for the whole state and lives in `robot.cpp`. Autonomous is the one exception, in both timing and location: it also has `robotAutoInit()`, which runs exactly once, right when autonomous starts, and both functions live in their own file, `src/auto.cpp`, so a growing routine doesn't clutter `robot.cpp`'s subsystem/command/binding setup. `auto.cpp` reaches the subsystems it needs with an `extern` declaration for each one, since `robot.cpp` owns them:
 
 ```cpp
 // auto.cpp
@@ -106,8 +82,7 @@ extern DriveSubsystem driveSub;
 extern IntakeSubsystem intakeSub;
 ```
 
-`robotAutoInit()` is the place to build and `schedule()` your autonomous
-routine:
+`robotAutoInit()` is the place to build and `schedule()` your autonomous routine:
 
 ```cpp
 void robotAutoInit() {
@@ -124,9 +99,7 @@ void robotAuto() {
 }
 ```
 
-Because `robotAutoInit()` only runs once per entry into autonomous, running
-autonomous a second time (e.g. testing it twice without rebooting) schedules
-a fresh run each time.
+Because `robotAutoInit()` runs once per entry into autonomous, running autonomous a second time (e.g. testing it twice without rebooting) schedules a fresh run each time.
 
 ## How to Add New Functionality
 
@@ -140,16 +113,10 @@ make command NAME=SpinIntake SUBSYSTEM=Intake
 make command NAME=Rumble
 ```
 
-- `NAME=Intake` creates `IntakeSubsystem` in `include/subsystems/intakeSubsystem.h` -
-  `Subsystem`/`Command` is added to the name if you leave it off.
-- `SUBSYSTEM` is optional. With it, the command takes a pointer to that subsystem and
-  requires it; without it, the command has no requirements.
-- The `#include` and a declaration (`IntakeSubsystem intakeSub;`,
-  `SpinIntakeCommand spinIntakeCmd{&intakeSub};`) are added to `robot.cpp` above its
-  `cbs:includes`, `cbs:subsystems` and `cbs:commands` marker comments. Button bindings are
-  up to you - the command prints a suggestion.
-- To only create the file and print the lines to add yourself, put
-  `CBS_AUTO_REGISTER:=0` in your `Makefile`.
+- `NAME=Intake` creates `IntakeSubsystem` in `include/subsystems/intakeSubsystem.h`. `Subsystem`/`Command` is added to the name if you leave it off.
+- `SUBSYSTEM` is optional. With it, the command takes a pointer to that subsystem and requires it; without it, the command has no requirements.
+- The `#include` and a declaration (`IntakeSubsystem intakeSub;`, `SpinIntakeCommand spinIntakeCmd{&intakeSub};`) are added to `robot.cpp` above its `cbs:includes`, `cbs:subsystems` and `cbs:commands` marker comments. Button bindings are up to you; `make command` prints a suggestion.
+- To only create the file and print the lines to add yourself, put `CBS_AUTO_REGISTER:=0` in your `Makefile`.
 
 The generator never overwrites an existing file.
 
@@ -157,19 +124,18 @@ The generator never overwrites an existing file.
 
 1. Copy `include/command-based-scheduler/templates/template_command.h` into `include/commands/`
 2. Rename the file (e.g., `intakeCommand.h`)
-3. Rename the class in both places on the class line:
-   `class IntakeCommand : public CommandHelper<IntakeCommand>`
+3. Rename the class in both places on the class line: `class IntakeCommand : public CommandHelper<IntakeCommand>`
 4. Update the subsystem pointer type
 5. Implement the lifecycle methods (initialize, execute, end, isFinished)
 6. If your command has complex logic, create `src/commands/intakeCommand.cpp`
-7. Register the command in `robot.cpp` - one line, built immediately, below the subsystem it points to:
+7. Register the command in `robot.cpp`: one line, built immediately, below the subsystem it points to:
+
    ```cpp
    IntakeCommand intakeCmd{&intakeSub};
    controller.R1().whileTrue(&intakeCmd);
    ```
 
-`CommandHelper<IntakeCommand>` gives the command a `clone()` that copies every member - the
-scheduler and command groups run copies, so the class name inside `<>` must match the class.
+`CommandHelper<IntakeCommand>` gives the command a `clone()` that copies every member. The scheduler and command groups run copies, so the class name inside `<>` matches the class.
 
 ### Writing a Subsystem by Hand
 
@@ -179,7 +145,8 @@ scheduler and command groups run copies, so the class name inside `<>` must matc
 4. Add motor/sensor declarations in the private section
 5. Implement control methods (setSpeed, stop, etc.)
 6. If your subsystem has complex logic, create `src/subsystems/intakeSubsystem.cpp`
-7. Create the subsystem in `robot.cpp` - one line, built immediately:
+7. Create the subsystem in `robot.cpp`: one line, built immediately:
+
    ```cpp
    IntakeSubsystem intakeSub;
    ```
@@ -198,8 +165,7 @@ auto homeCmd  = intakeSub.runUntil([] { intakeSub.setSpeed(-30); },
 controller.R1().whileTrue(spinCmd.get());
 ```
 
-Any command can be wrapped with a decorator: `cmd.withTimeout(3.0)` ends it after 3 seconds,
-`cmd.andThen(&next)` runs another command after it.
+Any command can be wrapped with a decorator: `cmd.withTimeout(3.0)` ends it after 3 seconds, `cmd.andThen(&next)` runs another command after it.
 
 ## Command Framework Best Practices
 
@@ -207,7 +173,7 @@ Any command can be wrapped with a decorator: `cmd.withTimeout(3.0)` ends it afte
 
 #### 1. Require Subsystems When Controlling Physical Components
 
-Commands should call `addRequirements()` when they control physical outputs like motors or pneumatics:
+Commands call `addRequirements()` when they control physical outputs like motors or pneumatics:
 
 ```cpp
 // CORRECT - Command controls motors, needs exclusive access
@@ -240,7 +206,7 @@ MyCommand() {
 }
 ```
 
-**Why:** Commands can be reused. The constructor runs once when created, but `initialize()` runs each time the command is scheduled.
+**Why:** Commands are reusable. The constructor runs once when created, but `initialize()` runs each time the command is scheduled.
 
 #### 3. Clean Up in end() (Best Practice)
 
@@ -258,7 +224,7 @@ void end(bool interrupted) override {
 }
 ```
 
-**Why:** While not strictly required (the next command will control the motors), explicit cleanup makes command behavior predictable and serves as a safety measure.
+**Why:** It isn't strictly required (the next command takes control of the motors), but explicit cleanup makes command behavior predictable and serves as a safety measure.
 
 #### 4. Use isFinished() Appropriately
 
@@ -281,13 +247,13 @@ bool isFinished() override {
 }
 ```
 
-**Why:** Commands bound with `whileTrue()` can return false (they'll be cancelled when button is released). Commands bound with `onTrue()` should have a finish condition. Default commands should return false. Best practice: give every non-default, non-whileTrue() command a finish condition to prevent running forever.
+**Why:** Commands bound with `whileTrue()` can return false (releasing the button cancels them). Commands bound with `onTrue()` have a finish condition. Default commands return false. Best practice: give every non-default, non-whileTrue() command a finish condition so it can't run forever.
 
 ### Subsystem Design
 
 #### 1. No Controller Access in Subsystems
 
-Subsystems should NOT access the controller directly:
+Subsystems don't access the controller directly:
 
 ```cpp
 // WRONG - Subsystem shouldn't know about controller
@@ -313,11 +279,11 @@ class DriveCommand {
 };
 ```
 
-**Why:** This keeps subsystems reusable. The same subsystem can be controlled by buttons, autonomous routines, or test scripts without changes.
+**Why:** This keeps subsystems reusable. The same subsystem works with buttons, autonomous routines, or test scripts without changes.
 
 #### 2. Keep Subsystem Methods Simple
 
-Each method should do one clear thing:
+Each method does one clear thing:
 
 ```cpp
 // CORRECT - Simple, clear methods
@@ -362,17 +328,21 @@ void periodic() override {
 }
 ```
 
-**Why:** `periodic()` runs continuously without any commands having to run. Perfect for monitoring and safety checking.
+**Why:** `periodic()` runs continuously, whether or not any command is running. Perfect for monitoring and safety checking.
 
 ## Extensions
 
-Extensions are optional add-ons, installed separately from the library and turned on in your
-code.
+Extensions are optional add-ons, installed separately from the library and turned on in your code. They build onto any existing install (starter `cbs` or minimum `cbsm`, before or after `make cbs-patch`), so apply them whenever you need them:
+
+```
+pros c apply cbsw
+```
+
+An extension adds only its own files under `include/command-based-scheduler/extensions/`. It never changes your code, `main.cpp`/`main.h`, or the library. It does nothing until you turn it on, and upgrades by its own name (`pros c upgrade cbsw`).
 
 ### Watchdog
 
-Times each phase of the scheduler loop and prints a breakdown to the terminal whenever a loop
-is slow (any phase over 5ms, or the whole loop over 20ms). Turn it on in `robotInit()`:
+Times each phase of the scheduler loop and prints a breakdown to the terminal whenever a loop is slow (any phase over 5ms, or the whole loop over 20ms). Turn it on in `robotInit()`:
 
 ```cpp
 #include "command-based-scheduler/extensions/watchdog.h"
@@ -382,9 +352,7 @@ void robotInit() {
 }
 ```
 
-The watchdog is a `LoopMonitor`. To measure the loop your own way, implement
-`beginLoop()`, `phaseDone(name)` and `endLoop()` in your own class and pass it to
-`setLoopMonitor()` instead.
+The watchdog is a `LoopMonitor`. To measure the loop your own way, implement `beginLoop()`, `phaseDone(name)` and `endLoop()` in your own class and pass it to `setLoopMonitor()` instead.
 
 ## Naming Conventions
 
@@ -455,4 +423,4 @@ void configureBindings() {
 }
 ```
 
-That's it! The subsystem runs while R1 is held, stops when released.
+That's it! The subsystem runs while R1 is held, and stops when released.

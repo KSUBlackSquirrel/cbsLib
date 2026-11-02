@@ -22,7 +22,7 @@ extern ExampleCommand exampleToZeroCmd;
  * @brief Called once, right when the autonomous period starts
  *
  * This is the ONE place to schedule the autonomous routine - it runs a
- * single time per entry into autonomous (see main.cpp's run_helper()).
+ * single time per entry into autonomous (see autonomous() in main.cpp).
  * robotAuto() below runs every cycle after that, driven by the scheduler.
  *
  * Compose the routine from subsystem/command behavior (SequentialCommandGroup,

@@ -6,7 +6,7 @@
 #     make command NAME=SpinIntake SUBSYSTEM=Intake
 #     make command NAME=Rumble
 #
-# Usage: command-based-scheduler-new.sh <subsystem|command> <name> [subsystem] [autoRegister]
+# Usage: new.sh <subsystem|command> <name> [subsystem] [autoRegister]
 
 set -e
 
@@ -83,7 +83,11 @@ insertBefore() {
 
 # register <include line> <declaration> <declaration marker>
 register() {
-    if [ "$autoRegister" != 1 ] || [ ! -f "$robot" ]; then
+    if [ ! -f "$robot" ]; then
+        printf 'Add where you declare your subsystems and commands (e.g. src/main.cpp):\n    %s\n    %s\n' "$1" "$2"
+        return
+    fi
+    if [ "$autoRegister" != 1 ]; then
         printf 'Add to %s:\n    %s\n    %s\n' "$robot" "$1" "$2"
         return
     fi

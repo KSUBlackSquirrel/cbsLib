@@ -48,20 +48,6 @@
  * growing this shared header. See src/robot.cpp for an example.
  */
 
-
-
-/**
- * If you find doing pros::Motor() to be tedious and you'd prefer just to do
- * Motor, you can use the namespace with the following commented out line.
- *
- * IMPORTANT: Only the okapi or pros namespace may be used, not both
- * concurrently! The okapi namespace will export all symbols inside the pros
- * namespace.
- */
-// using namespace pros;
-// using namespace pros::literals;
-// using namespace okapi;
-
 /**
  * Prototypes for the competition control tasks are redefined here to ensure
  * that they can be called from user code (i.e. calling autonomous from a
@@ -77,13 +63,6 @@ void competition_initialize(void);
 void opcontrol(void);
 #ifdef __cplusplus
 }
-#endif
-
-#ifdef __cplusplus
-/**
- * You can add C++-only headers here
- */
-//#include <iostream>
 #endif
 
 #endif  // _PROS_MAIN_H_
