@@ -355,6 +355,7 @@ private:
     
     // Command storage
     std::vector<std::unique_ptr<CommandBase>> m_queue;                      ///< Active commands
+    std::vector<std::unique_ptr<CommandBase>> m_cancelledInRunLoop;         ///< Cancelled during run(), deleted when the loop ends
     std::unordered_map<SubsystemBase*, CommandBase*> m_defaultCommands;     ///< Default commands per subsystem
     std::unordered_map<SubsystemBase*, CommandBase*> m_requirements;        ///< Current command per subsystem
     std::unordered_map<const CommandBase*, CommandBase*> m_runningInstances; ///< Template ptr -> its currently-running clone

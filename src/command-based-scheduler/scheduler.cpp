@@ -324,14 +324,21 @@ CommandBase* Scheduler::schedule(const CommandBase* cmd) {
  * @brief Cancel a specific running command
  * @param commandInstance Pointer to command instance to cancel
  * 
- * Interrupts the command and removes it from the scheduler queue.
+ * Interrupts the command and removes it from the scheduler queue. During
+ * run() (a command's execute() cancelling itself or another command), the
+ * command object is kept alive in m_cancelledInRunLoop until the loop ends,
+ * and its queue slot is left empty for the loop to remove.
  */
 void Scheduler::cancel(CommandBase* commandInstance) {
     if (!commandInstance) return;
     for (auto it = m_queue.begin(); it != m_queue.end(); ++it) {
         if (it->get() == commandInstance) {
             interruptCommand(commandInstance);
-            m_queue.erase(it);
+            if (m_inRunLoop) {
+                m_cancelledInRunLoop.push_back(std::move(*it));
+            } else {
+                m_queue.erase(it);
+            }
             break;
         }
     }
@@ -348,9 +355,10 @@ void Scheduler::cancelAll() {
     for (auto& cmdPtr : m_queue) {
         if (cmdPtr) {
             interruptCommand(cmdPtr.get());
+            if (m_inRunLoop) m_cancelledInRunLoop.push_back(std::move(cmdPtr));
         }
     }
-    m_queue.clear();
+    if (!m_inRunLoop) m_queue.clear();
     m_requirements.clear();
     m_runningInstances.clear();
 }
@@ -474,7 +482,7 @@ void Scheduler::run() {
     // otherwise mutate m_queue while this loop is iterating it.
     m_inRunLoop = true;
     for (auto it = m_queue.begin(); it != m_queue.end();) {
-        // Remove null commands (should not happen, but safety check)
+        // A command cancelled earlier in this loop leaves an empty slot
         if (!(*it)) {
             it = m_queue.erase(it);
             continue;
@@ -492,7 +500,13 @@ void Scheduler::run() {
         
         // Execute the command's main logic
         command->execute();
-        
+
+        // The command cancelled itself (or was cancelled) during execute()
+        if (!(*it)) {
+            it = m_queue.erase(it);
+            continue;
+        }
+
         // Notify all execute event callbacks
         for (const auto& action : m_executeActions) {
             action(command);
@@ -518,7 +532,8 @@ void Scheduler::run() {
     
     // Clear the run loop flag BEFORE processing defaults to avoid interference
     m_inRunLoop = false;
-    
+    m_cancelledInRunLoop.clear();
+
     for (auto& [subsystem, defaultCmd] : m_defaultCommands) {
         // Only schedule if subsystem is not currently required and default command exists.
         // schedule() is a safe no-op if this default command's clone is already

@@ -650,12 +650,6 @@ public:
         if (m_index < m_commands.size() && m_commands[m_index]) {
             m_commands[m_index]->end(interrupted);
         }
-        // for interrupted: call end(true) on remaining commands if desired
-        if (interrupted) {
-            for (size_t i = m_index + 1; i < m_commands.size(); ++i) {
-                if (m_commands[i]) m_commands[i]->end(true);
-            }
-        }
     }
 
     bool isFinished() override {
@@ -696,6 +690,7 @@ public:
 class ParallelCommandGroup : public CommandBase {
 private:
     std::vector<std::unique_ptr<CommandBase>> m_commands;
+    std::vector<bool> m_finished;  //< Which commands have finished (and had end(false) called)
 
     // Helper to add a single command
     void addCommand(const CommandBase* cmd) {
@@ -784,27 +779,33 @@ public:
     }
 
     void initialize() override {
-        for (auto& c : m_commands) if (c) c->initialize();
+        m_finished.assign(m_commands.size(), false);
+        for (size_t i = 0; i < m_commands.size(); ++i) {
+            if (m_commands[i]) m_commands[i]->initialize();
+            else m_finished[i] = true;
+        }
     }
 
     void execute() override {
-        for (auto& c : m_commands) {
-            if (!c) continue;
-            if (!c->isFinished()) {
-                c->execute();
-                if (c->isFinished()) {
-                    c->end(false);
-                }
+        for (size_t i = 0; i < m_commands.size(); ++i) {
+            if (m_finished[i]) continue;
+            m_commands[i]->execute();
+            if (m_commands[i]->isFinished()) {
+                m_commands[i]->end(false);
+                m_finished[i] = true;
             }
         }
     }
 
+    // Ends only the commands still running - finished ones already had end(false)
     void end(bool interrupted) override {
-        for (auto& c : m_commands) if (c) c->end(interrupted);
+        for (size_t i = 0; i < m_commands.size(); ++i) {
+            if (!m_finished[i]) m_commands[i]->end(interrupted);
+        }
     }
 
     bool isFinished() override {
-        for (auto& c : m_commands) if (c && !c->isFinished()) return false;
+        for (bool finished : m_finished) if (!finished) return false;
         return true;
     }
 
