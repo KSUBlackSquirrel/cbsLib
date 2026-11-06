@@ -29,7 +29,7 @@ IS_LIBRARY:=0
 # Be sure that your header files are in the include directory inside of a folder with the
 # same name as what you set LIBNAME to below.
 LIBNAME:=command-based-scheduler
-VERSION:=0.2.0
+VERSION:=0.3.0
 # EXCLUDE_SRC_FROM_LIB= $(SRCDIR)/unpublishedfile.c
 # this line excludes opcontrol.c and similar files
 EXCLUDE_SRC_FROM_LIB+=$(foreach file, $(SRCDIR)/main,$(foreach cext,$(CEXTS),$(file).$(cext)) $(foreach cxxext,$(CXXEXTS),$(file).$(cxxext)))
@@ -76,7 +76,7 @@ CBS_STARTER_FILES:=src/robot.cpp src/auto.cpp include/globals.h \
                    include/subsystems/example_subsystem.h \
                    include/commands/example_command.h
 CBS_MINIMUM_DIR:=variants/minimum
-CBS_MINIMUM_FILES:=$(patsubst $(CBS_MINIMUM_DIR)/%,%,$(shell find $(CBS_MINIMUM_DIR) -type f)) \
+CBS_MINIMUM_FILES:=$(patsubst $(CBS_MINIMUM_DIR)/%,%,$(wildcard $(CBS_MINIMUM_DIR)/src/*.cpp $(CBS_MINIMUM_DIR)/include/*.h)) \
                    include/subsystems/template_subsystem.h \
                    include/commands/template_command.h
 CBS_WATCHDOG_FILES:=include/command-based-scheduler/extensions/watchdog.h

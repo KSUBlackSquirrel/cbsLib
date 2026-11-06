@@ -18,3 +18,8 @@ temp.errors
 
 # Built PROS templates (make template)
 template/
+
+# Python (tests and CI scripts, run with uv)
+__pycache__/
+.venv/
+

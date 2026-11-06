@@ -1,0 +1,42 @@
+name: Set up PROS
+description: Installs uv, the PROS CLI and the Arm GNU toolchain PROS builds with
+
+inputs:
+  pros-cli-version:
+    description: PROS CLI version to install from PyPI
+    default: "3.5.6"
+  toolchain-version:
+    description: Arm GNU toolchain release (matches the PROS VSCode extension's toolchain)
+    default: "14.3.rel1"
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+
+    - name: Install the PROS CLI
+      shell: bash
+      run: |
+        uv tool install --python 3.12 "pros-cli==${{ inputs.pros-cli-version }}"
+        pros --use-analytics False
+
+    - name: Cache the Arm GNU toolchain
+      id: toolchain-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/arm-gnu-toolchain
+        key: arm-gnu-toolchain-${{ inputs.toolchain-version }}-${{ runner.os }}
+
+    - name: Download the Arm GNU toolchain
+      if: steps.toolchain-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        v="${{ inputs.toolchain-version }}"
+        mkdir -p ~/arm-gnu-toolchain
+        curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/$v/binrel/arm-gnu-toolchain-$v-x86_64-arm-none-eabi.tar.xz" \
+          | tar -xJ --strip-components=1 -C ~/arm-gnu-toolchain
+
+    - name: Add the toolchain to PATH
+      shell: bash
+      run: |
+        echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"

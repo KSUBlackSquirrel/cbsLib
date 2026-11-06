@@ -58,6 +58,38 @@ make template
 
 builds every template zip (including the `cbs`/`cbsm`/`cbsw` short names) into `template/`, from the file lists in the `Makefile`.
 
+### Releasing
+
+1. Set `VERSION:=` in the `Makefile` to the new version and commit it.
+2. Publish a GitHub Release tagged `v<VERSION>` (e.g. `v0.3.0`). Mark it as a prerelease for a beta.
+
+The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `stable.json` for releases, `beta.json` for prereleases. It stops without publishing anything when the tag doesn't match `VERSION`.
+
+The [CI workflow](.github/workflows/ci.yml) runs the same build and tests on every push and pull request.
+
+### Testing
+
+```
+uv run tests/run_all.py            # everything
+uv run tests/run_all.py --fast     # skip the tests that install templates into PROS projects
+uv run tests/run_all.py -k depot   # any pytest option
+```
+
+[uv](https://docs.astral.sh/uv/) installs pytest on the fly. Each file in `tests/` covers one part of the repo:
+
+| File | Covers | Needs |
+|---|---|---|
+| `test_scheduler.py` | Library behavior: scheduling, requirements, default commands, groups, decorators, bindings, loop monitoring. Built from `tests/host/` with a desktop compiler and stand-in PROS headers, one process per test | `g++` |
+| `test_generator.py` | `make subsystem` / `make command` | `sh`, `make` |
+| `test_patch.py` | `make cbs-patch` | `sh`, `make` |
+| `test_compile.py` | Library headers, templates, the watchdog, the minimum variant and generated code compile for the V5 | Arm toolchain |
+| `test_packaging.py` | What `make template` puts in each zip | PROS CLI |
+| `test_install.py` | Each template in a fresh PROS project: patch, generators, full builds, the watchdog, upgrades | PROS CLI, Arm toolchain |
+| `test_depot.py` | The depot updater the release workflow runs | |
+| `test_source.py` | Repo rules: library code includes only itself and PROS, the generator's markers and template lines exist, shipped scripts stay portable `sh`, doc style | |
+
+A test whose tool isn't installed is skipped locally and fails in CI. Tests that install templates add them to the PROS cache and remove them when the run ends.
+
 ## Working from this repo
 
 1. **Use this template** (the green "Use this template" button on GitHub), or clone it.
@@ -98,6 +130,9 @@ firmware/command-based-scheduler.mk  # The "make cbs-patch" / "make subsystem" /
 firmware/command-based-scheduler/    # The scripts they run (new.sh, patch.sh) and the main.cpp/main.h copies cbs-patch installs (added when packaging)
 
 variants/minimum/                  # Blank robot.cpp/auto.cpp/globals.h the minimum template installs in place of the starter code
+
+tests/                             # Test suite: uv run tests/run_all.py
+.github/                           # CI and release workflows, and the depot updater they run
 ```
 
 ## Design notes
