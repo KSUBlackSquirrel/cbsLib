@@ -1,5 +1,9 @@
 # /// script
 # requires-python = ">=3.10"
+# dependencies = []
+#
+# [tool.uv]
+# exclude-newer = "2026-11-06T00:00:00Z"
 # ///
 """Adds a release's template zips to the PROS depot files on the depot branch.
 

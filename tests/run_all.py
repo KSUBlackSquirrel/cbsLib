@@ -1,6 +1,9 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pytest>=8"]
+# dependencies = ["pytest==9.2.0"]
+#
+# [tool.uv]
+# exclude-newer = "2026-11-06T00:00:00Z"
 # ///
 """Runs every test in tests/.
 

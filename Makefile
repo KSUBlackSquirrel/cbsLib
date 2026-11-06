@@ -29,7 +29,7 @@ IS_LIBRARY:=0
 # Be sure that your header files are in the include directory inside of a folder with the
 # same name as what you set LIBNAME to below.
 LIBNAME:=command-based-scheduler
-VERSION:=0.3.0
+VERSION:=0.3.1
 # EXCLUDE_SRC_FROM_LIB= $(SRCDIR)/unpublishedfile.c
 # this line excludes opcontrol.c and similar files
 EXCLUDE_SRC_FROM_LIB+=$(foreach file, $(SRCDIR)/main,$(foreach cext,$(CEXTS),$(file).$(cext)) $(foreach cxxext,$(CXXEXTS),$(file).$(cxxext)))
@@ -92,7 +92,8 @@ define cbs_template
 	done
 	$(foreach n,$(1) $(5),pros c create-template "$(CBS_STAGE)/$(1)" $(n) $(VERSION) --target v5 --kernels "$(CBS_KERNELS)" \
 		--destination "$(CBS_OUT)/$(n)@$(VERSION).zip" \
-		$(foreach f,$(2),--system "$(f)") $(foreach f,$(3),--user "$(f)");)
+		$(foreach f,$(2),--system "$(f)") $(foreach f,$(3),--user "$(f)") \
+		&& test -f "$(CBS_OUT)/$(n)@$(VERSION).zip" || { echo "error: pros didn't create $(n)@$(VERSION).zip" >&2; exit 1; };)
 endef
 
 # $(call cbs_stage_patch,name) - the main.cpp/main.h copies "make cbs-patch" installs

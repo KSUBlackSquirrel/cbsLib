@@ -87,18 +87,37 @@ def copy_repo_files(destination, *paths):
         shutil.copy2(REPO / path, target)
 
 
+def kernel_version():
+    """The PROS kernel version this repo's project.pros records."""
+    templates = json.loads((REPO / "project.pros").read_text())["py/state"]["templates"]
+    kernel = templates["kernel"]
+    return kernel.get("py/state", kernel)["version"]
+
+
+def pros(*args, expect):
+    """Run a PROS CLI command. pros exits 0 on errors, so `expect` (a path that
+    the command creates) is what shows it worked."""
+    result = run(["pros", *args])
+    if not Path(expect).exists():
+        raise AssertionError(f"pros {' '.join(map(str, args))} didn't create {expect}\n{result.stdout}\n{result.stderr}")
+    return result
+
+
 @pytest.fixture(scope="session")
 def version():
     return makefile_var("VERSION")
 
 
 @pytest.fixture(scope="session")
-def templates(tmp_path_factory):
+def templates(tmp_path_factory, version):
     """Every template zip built by "make template", by template name."""
     require("make", "pros")
     out = tmp_path_factory.mktemp("templates")
-    run(["make", "template", f"CBS_OUT={out.as_posix()}"])
-    return {p.name.split("@")[0]: p for p in out.glob("*.zip")}
+    result = run(["make", "template", f"CBS_OUT={out.as_posix()}"])
+    zips = {p.name.split("@")[0]: p for p in out.glob("*.zip")}
+    if sorted(zips) != TEMPLATE_NAMES:
+        raise AssertionError(f"make template built {sorted(zips)}\n{result.stdout}\n{result.stderr}")
+    return zips
 
 
 @pytest.fixture(scope="session")
@@ -130,8 +149,10 @@ def pristine(fetched, version, tmp_path_factory):
                 shutil.copytree(make(template, False), folder)
                 run(["make", "cbs-patch"], cwd=folder)
             else:
-                run(["pros", "c", "new-project", folder, "v5", "--no-default-libs"])
-                run(["pros", "c", "apply", f"{template}@{version}", "--project", folder])
+                pros("c", "new-project", folder, "v5", kernel_version(), "--no-default-libs",
+                     expect=folder / "project.pros")
+                pros("c", "apply", f"{template}@{version}", "--project", folder,
+                     expect=folder / "src/robot.cpp")
             cache[key] = folder
         return cache[key]
 
