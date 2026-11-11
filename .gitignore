@@ -16,5 +16,10 @@ temp.errors
 *.ini
 .d/
 
-# Editor/tooling session data
-.claude/
+# Built PROS templates (make template)
+template/
+
+# Python (tests and CI scripts, run with uv)
+__pycache__/
+.venv/
+

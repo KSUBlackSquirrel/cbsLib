@@ -1,0 +1,34 @@
+name: CI
+
+# Builds the project and runs every test in tests/ (uv run tests/run_all.py):
+# library behavior, the generators and cbs-patch, packaging, and each template
+# installed into a fresh PROS project. The runner, actions and tools are fixed
+# versions (see .github/actions/setup-pros).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-pros
+
+      - name: Build
+        run: make
+
+      - name: Test
+        run: uv run tests/run_all.py
+
+      - name: Package templates
+        run: make template
+
+      - name: Upload templates
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: templates
+          path: template/*.zip

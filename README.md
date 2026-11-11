@@ -1,92 +1,155 @@
-# VexU Code Template
+# Command-Based Scheduler
 
-A starting point for VEX V5 / VEX U robot code on [PROS](https://pros.cs.purdue.edu/), built
-around a small FRC/WPILib-style command-based framework (subsystems, commands, a scheduler,
-button bindings) plus [LemLib](https://lemlib.readthedocs.io/) for drivetrain motion.
+An FRC/WPILib-style command-based framework for VEX V5 / VEX U robots on [PROS](https://pros.cs.purdue.edu/): subsystems, commands, a scheduler and button bindings. PROS is the only dependency.
 
-If you know WPILib's Java command framework, this will feel familiar: subsystems own hardware,
-commands read/act on subsystems, a scheduler resolves conflicts, and `robot.cpp` is your
-`RobotContainer`.
+If you know WPILib's command framework, this feels familiar: subsystems own hardware, commands read and act on subsystems, a scheduler resolves conflicts, and `robot.cpp` is your `RobotContainer`.
 
-## This repo vs. the `framework/` package
+This repo is the framework's source and a complete, buildable PROS project with the starter code installed. Changes are built and tested here before a release.
 
-This repo is a complete, buildable PROS + LemLib project with the framework already installed.
-It's the **reference project** used to build and validate changes to the framework.
+## Installing into a PROS project
 
-[`framework/`](./framework/) is the **drop-in package** you install into a new project:
-create it with PROS, add LemLib, then overlay the framework. See
-[`framework/README.md`](./framework/README.md) for those steps and for updating an existing
-project.
-
-### Keeping the two in sync
-
-Make framework changes here (build and test them on the robot), then run:
+The framework is distributed as PROS templates through this repo's `depot` branch:
 
 ```
-powershell -ExecutionPolicy Bypass -File scripts/sync-framework.ps1          # sync
-powershell -ExecutionPolicy Bypass -File scripts/sync-framework.ps1 -Check   # report only; exits 1 if out of sync
+pros c add-depot command-based-scheduler https://raw.githubusercontent.com/KSUBlackSquirrel/VexU-Code-Template/depot/stable.json
+pros c new-project my-robot v5
+cd my-robot
+pros c apply cbs          # or: pros c apply command-based-scheduler
+make cbs-patch
 ```
 
-The sync script hashes every file listed in `framework/manifest.json`, both here and in
-`framework/files/`, and compares them against the hash recorded at the last sync:
+`cbs`, `cbsm` and `cbsw` are short names for `command-based-scheduler`, `command-based-scheduler-minimum` and `command-based-scheduler-watchdog`: the same templates under a second name.
 
-- **Changed here:** copied into the package.
-- **Edited directly in the package:** copied back here.
-- **Changed on both sides:** reported as a conflict, and neither copy is touched.
+`make cbs-patch` is a one-time setup step. It replaces PROS's demo `src/main.cpp` and `include/main.h` with the framework's, removes PROS's other unused `main` files, and creates `include/subsystems/`, `include/commands/`, `src/subsystems/` and `src/commands/`. It refuses to replace a `main.cpp` that isn't PROS's demo (move your code out of it, then run `make cbs-patch FORCE=1`), and does nothing in a project that is already patched. In a project that isn't patched, every build warns that nothing starts the scheduler.
 
-New files under `include/custom/` or `src/custom/` are reported; add them to the package with
-`-IncludeNew`. Bump the package version with `-Version 0.2.0`.
+| Template | Short name | Contents |
+|---|---|---|
+| `command-based-scheduler` | `cbs` | The library plus working starter code: `robot.cpp`, `auto.cpp`, `globals.h`, an example subsystem and command |
+| `command-based-scheduler-minimum` | `cbsm` | The library plus blank `robot.cpp`, `auto.cpp`, `globals.h`, and blank template copies in `include/subsystems/` and `include/commands/` |
+| `command-based-scheduler-watchdog` | `cbsw` | Extension: reports slow scheduler loops. Install with `pros c apply cbsw` |
 
-## Getting started (working directly from this repo)
+Starter and minimum install the same `main.cpp`/`main.h` through `make cbs-patch`. A project has exactly one of the four starter/minimum names installed.
 
-1. **Use this template** (the green "Use this template" button on GitHub), or clone it directly.
-2. Install the [PROS CLI](https://pros.cs.purdue.edu/v5/getting-started/installation.html) and
-   the PROS VSCode extension.
-3. Open the project folder in VSCode. Build with `pros make`, upload with `pros upload` (or the
-   matching buttons in the PROS extension).
-4. Read [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md) - it explains the framework, how to add a
-   subsystem/command, and the conventions the codebase follows.
-5. Start editing [`src/robot.cpp`](./src/robot.cpp) (subsystems, commands, bindings) and
-   [`src/auto.cpp`](./src/auto.cpp) (the autonomous routine) - those are the files you touch to
-   wire up your own robot. Copy
-   [`include/custom/subsystem/template_subsystem.h`](./include/custom/subsystem/template_subsystem.h)
-   and [`include/custom/command/template_command.h`](./include/custom/command/template_command.h)
-   as starting points for your own hardware and behaviors, and delete the `TemplateSubsystem`/
-   `TemplateCommand` example wiring in `robot.cpp`/`auto.cpp` once you have real ones.
+### Extensions
+
+Extensions add onto any existing install (starter or minimum, before or after `make cbs-patch`) and never change your files or the patch. Apply as many as you need on top:
+
+```
+pros c apply cbsm         # or cbs
+make cbs-patch
+pros c apply cbsw         # any extension, any time
+```
+
+Each extension adds only its own files under `include/command-based-scheduler/extensions/`, and does nothing until you turn it on in your code (see the extension's header, or [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md#extensions)). `make cbs-upgrade` upgrades them along with the library.
+
+### Upgrading
+
+```
+make cbs-upgrade
+```
+
+upgrades the library and every installed extension to the newest version in the PROS cache (`pros c upgrade` for each Command-Based Scheduler template in `project.pros`). An upgrade replaces the library files (everything under `command-based-scheduler/`). Starter code, `main.cpp`/`main.h` and anything else you wrote stay untouched.
+
+Library files are not meant to be edited. Each template ships a checksum list of its library files (`firmware/command-based-scheduler/*.cksum`), and:
+
+- every build warns about library files that changed since they were installed
+- `make cbs-upgrade` stops and lists them, so nothing is lost. Move the changes into your own files, or run `make cbs-upgrade FORCE=1` to copy the edited files into `cbs-backup/<date-time>/` and upgrade anyway.
+
+Line ending changes don't count as edits. `pros c upgrade cbs` still works on its own, but replaces edited library files without checking.
+
+### Building the templates
+
+```
+make template
+```
+
+builds every template zip (including the `cbs`/`cbsm`/`cbsw` short names) into `template/`, from the file lists in the `Makefile`.
+
+### Releasing
+
+1. Set `VERSION:=` in the `Makefile` to the new version and commit it.
+2. Publish a GitHub Release tagged `v<VERSION>` (e.g. `v0.3.0`). Mark it as a prerelease for a beta.
+
+The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `stable.json` for releases, `beta.json` for prereleases. It stops without publishing anything when the tag doesn't match `VERSION`.
+
+The [CI workflow](.github/workflows/ci.yml) runs the same build and tests on every push and pull request.
+
+### Testing
+
+```
+uv run tests/run_all.py            # everything
+uv run tests/run_all.py --fast     # skip the tests that install templates into PROS projects
+uv run tests/run_all.py -k depot   # any pytest option
+```
+
+[uv](https://docs.astral.sh/uv/) installs pytest on the fly. Each file in `tests/` covers one part of the repo:
+
+| File | Covers | Needs |
+|---|---|---|
+| `test_scheduler.py` | Library behavior: scheduling, requirements, default commands, groups, decorators, bindings, loop monitoring. Built from `tests/host/` with a desktop compiler and stand-in PROS headers, one process per test | `g++` |
+| `test_generator.py` | `make subsystem` / `make command` | `sh`, `make` |
+| `test_patch.py` | `make cbs-patch` | `sh`, `make` |
+| `test_edits.py` | Library edit detection: the checksum lists, the build warning and `make cbs-upgrade`, against a stand-in PROS CLI | `sh`, `make` |
+| `test_compile.py` | Library headers, templates, the watchdog, the minimum variant and generated code compile for the V5 | Arm toolchain |
+| `test_packaging.py` | What `make template` puts in each zip | PROS CLI |
+| `test_install.py` | Each template in a fresh PROS project: patch, generators, full builds, the watchdog, edit detection, upgrades | PROS CLI, Arm toolchain |
+| `test_depot.py` | The depot updater the release workflow runs | |
+| `test_source.py` | Repo rules: library code includes only itself and PROS, the generator's markers and template lines exist, shipped scripts stay portable `sh`, doc style | |
+
+A test whose tool isn't installed is skipped locally and fails in CI. Tests that install templates add them to the PROS cache and remove them when the run ends.
+
+## Working from this repo
+
+1. **Use this template** (the green "Use this template" button on GitHub), or clone it.
+2. Install the [PROS CLI](https://pros.cs.purdue.edu/v5/getting-started/installation.html) and the PROS VSCode extension.
+3. Open the project folder in VSCode. Build with `pros make`, upload with `pros upload` (or the matching buttons in the PROS extension).
+4. Read [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md). It explains the framework, how to add a subsystem or command, and the conventions the codebase follows.
+5. Start editing [`src/robot.cpp`](./src/robot.cpp) (subsystems, commands, bindings) and [`src/auto.cpp`](./src/auto.cpp) (the autonomous routine). Create new subsystems and commands with:
+
+   ```
+   make subsystem NAME=Intake
+   make command NAME=SpinIntake SUBSYSTEM=Intake
+   ```
+
+   and delete the `example*` starter code once you have real ones.
 
 ## Layout
 
 ```
-include/custom/          # Framework headers - read before modifying (see FRAMEWORK_GUIDE.md)
-  command/commandBase.h     # CommandBase + WaitCommand/SequentialCommandGroup/etc.
-  subsystem/subsystemBase.h # SubsystemBase
-  scheduler.h                # Scheduler singleton
-  controller.h                # Controller + button/joystick bindings
-  globals.h                    # Your constants (motor ports, PID gains, ...) go here
-  print.h                       # customPrint::printf() / screenPrint() helpers
+include/command-based-scheduler/   # Library headers: replaced on upgrade, don't edit
+  api.h                            # Single include for the whole library
+  scheduler.h                      # Scheduler singleton + LoopMonitor hook
+  controller.h                     # Controller + button/joystick bindings
+  commandBase.h                    # CommandBase, CommandHelper, WaitCommand, command groups, ...
+  subsystemBase.h                  # SubsystemBase + runOnce()/run()/runFor()/runUntil()
+  templates/                       # Blank subsystem/command used by "make subsystem/command"
+  extensions/watchdog.h            # Optional: reports slow scheduler loops
+src/command-based-scheduler/       # Library implementation
 
-src/
-  robot.cpp                 # <-- you edit this: subsystems, commands, bindings
-  auto.cpp                  # <-- you edit this: the autonomous routine
-  main.cpp                  # PROS entry points; wires robot.cpp/auto.cpp into the competition states
-  custom/                   # Framework implementation (.cpp side of the headers above)
+include/main.h                     # Includes the library and globals.h
+include/globals.h                  # Your constants (motor ports, PID gains, ...)
+include/subsystems/                # Your subsystems (example_subsystem.h to start)
+include/commands/                  # Your commands (example_command.h to start)
+src/robot.cpp                      # <-- you edit this: subsystems, commands, bindings
+src/auto.cpp                       # <-- you edit this: the autonomous routine
+src/main.cpp                       # PROS entry points; runs robot.cpp/auto.cpp in each competition state
 
-framework/                  # Drop-in package generated from the files above (see framework/README.md)
-scripts/sync-framework.ps1  # Syncs this repo <-> framework/ by hash
+firmware/command-based-scheduler.mk  # The "make cbs-patch" / "make cbs-upgrade" / "make subsystem" / "make command" targets
+firmware/command-based-scheduler/    # The scripts they run (new.sh, patch.sh, edits.sh, upgrade.sh), plus the main.cpp/main.h copies and checksum lists added when packaging
+
+variants/minimum/                  # Blank robot.cpp/auto.cpp/globals.h the minimum template installs in place of the starter code
+
+tests/                             # Test suite: uv run tests/run_all.py
+.github/                           # CI and release workflows, and the depot updater they run
 ```
 
 ## Design notes
 
-- Subsystems and commands are declared as plain global objects in `robot.cpp`, built in the
-  same line they're declared - see the comment block at the top of `robot.cpp` and the
-  "Declaring Subsystems and Commands" section of `FRAMEWORK_GUIDE.md` for why that's safe.
-- Autonomous schedules commands rather than calling `pros::delay()` directly.
-  `robotAutoInit()` in `src/auto.cpp` shows the pattern: build a
-  `SequentialCommandGroup`/`ParallelCommandGroup` out of the same commands (or
-  `subsystem.runFor(...)`/`runOnce(...)`/`runUntil(...)` one-liners) that drive teleop, and
-  hand it to `Scheduler::getInstance().schedule(...)` once. Autonomous runs the same tested
-  subsystem code as teleop.
+- Subsystems and commands are plain global objects in `robot.cpp`, built in the same line they're declared. The comment block at the top of `robot.cpp` and the "Declaring Subsystems and Commands in robot.cpp" section of `FRAMEWORK_GUIDE.md` explain why that's safe.
+- Commands inherit from `CommandHelper<YourCommand>`, which makes the copies the scheduler runs, so there's no `clone()` to write.
+- Autonomous schedules commands rather than calling `pros::delay()` directly. `robotAutoInit()` in `src/auto.cpp` shows the pattern: build a `SequentialCommandGroup`/`ParallelCommandGroup` out of the same commands (or `subsystem.runFor(...)`/`runOnce(...)`/`runUntil(...)` one-liners) that drive teleop, and hand it to `Scheduler::getInstance().schedule(...)` once. Autonomous runs the same tested subsystem code as teleop.
+- Library code never includes your files (`main.h`, `globals.h`), so everything in starter code can be changed or removed.
 
 ## License
 
-MIT - see [`LICENSE`](./LICENSE).
+MIT, see [`LICENSE`](./LICENSE).

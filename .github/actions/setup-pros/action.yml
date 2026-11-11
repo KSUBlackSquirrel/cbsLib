@@ -1,0 +1,71 @@
+name: Set up PROS
+description: Installs fixed versions of uv, Python, the PROS CLI and the Arm GNU toolchain
+
+# python-packages-before limits every Python package without its own pin (the
+# PROS CLI's and pytest's dependencies) to releases published before that time.
+
+inputs:
+  uv-version:
+    default: "0.13.7"
+  python-version:
+    default: "3.12.16"
+  pros-cli-version:
+    default: "3.5.6"
+  setuptools-version:
+    description: setuptools release providing pkg_resources, which the PROS CLI reads its version through
+    default: "75.8.0"
+  python-packages-before:
+    default: "2026-11-06T00:00:00Z"
+  toolchain-version:
+    description: Arm GNU toolchain release, the same as the PROS VSCode extension's
+    default: "14.3.rel1"
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      with:
+        version: ${{ inputs.uv-version }}
+        enable-cache: false
+
+    - name: Install the PROS CLI
+      shell: bash
+      run: |
+        uv tool install --python "${{ inputs.python-version }}" \
+          --exclude-newer "${{ inputs.python-packages-before }}" \
+          --with "setuptools==${{ inputs.setuptools-version }}" \
+          "pros-cli==${{ inputs.pros-cli-version }}"
+        echo "UV_PYTHON=${{ inputs.python-version }}" >> "$GITHUB_ENV"
+
+    - name: Check the PROS CLI runs
+      shell: bash
+      run: |
+        # pros exits 0 on errors, so the step checks the version it prints
+        version=$(pros --version 2>&1)
+        echo "$version"
+        if ! echo "$version" | grep -q "version ${{ inputs.pros-cli-version }}"; then
+          echo "::error::pros --version printed: $version"
+          exit 1
+        fi
+        pros --use-analytics False
+
+    - name: Cache the Arm GNU toolchain
+      id: toolchain-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/arm-gnu-toolchain
+        key: arm-gnu-toolchain-${{ inputs.toolchain-version }}-${{ runner.os }}
+
+    - name: Download the Arm GNU toolchain
+      if: steps.toolchain-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        v="${{ inputs.toolchain-version }}"
+        mkdir -p ~/arm-gnu-toolchain
+        curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/$v/binrel/arm-gnu-toolchain-$v-x86_64-arm-none-eabi.tar.xz" \
+          | tar -xJ --strip-components=1 -C ~/arm-gnu-toolchain
+
+    - name: Add the toolchain to PATH
+      shell: bash
+      run: |
+        echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"

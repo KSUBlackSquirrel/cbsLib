@@ -36,17 +36,10 @@
 
 #include "api.h"
 
-#include "lemlib/api.hpp" // IWYU pragma: keep
 #include "pros/colors.hpp"
 
-#include "custom/scheduler.h"
-#include "custom/controller.h"
-#include "custom/globals.h"
-#include "custom/watchdog.h"
-#include "custom/print.h"
-
-#include "custom/subsystem/subsystemBase.h"
-#include "custom/command/commandBase.h"
+#include "command-based-scheduler/api.h"
+#include "globals.h"
 
 /**
  * Subsystem and command headers are NOT included here. Each one is only
@@ -54,20 +47,6 @@
  * uses it), so #include them directly at the top of those files instead of
  * growing this shared header. See src/robot.cpp for an example.
  */
-
-
-
-/**
- * If you find doing pros::Motor() to be tedious and you'd prefer just to do
- * Motor, you can use the namespace with the following commented out line.
- *
- * IMPORTANT: Only the okapi or pros namespace may be used, not both
- * concurrently! The okapi namespace will export all symbols inside the pros
- * namespace.
- */
-// using namespace pros;
-// using namespace pros::literals;
-// using namespace okapi;
 
 /**
  * Prototypes for the competition control tasks are redefined here to ensure
@@ -84,13 +63,6 @@ void competition_initialize(void);
 void opcontrol(void);
 #ifdef __cplusplus
 }
-#endif
-
-#ifdef __cplusplus
-/**
- * You can add C++-only headers here
- */
-//#include <iostream>
 #endif
 
 #endif  // _PROS_MAIN_H_
