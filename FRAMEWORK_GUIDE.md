@@ -38,7 +38,7 @@ src/
 └── command-based-scheduler/       # Library implementation - don't edit
 ```
 
-Everything under `command-based-scheduler/` belongs to the library and is replaced when you upgrade it. Everything else is yours: the starter code (`robot.cpp`, `auto.cpp`, `globals.h`, the examples) is copied in once and never overwritten, so change or delete any of it.
+Everything under `command-based-scheduler/` belongs to the library and is replaced when you upgrade it with `make cbs-upgrade`. Every build warns when a library file changed since it was installed, and `make cbs-upgrade` stops until the change is moved into your own files (or backed up with `make cbs-upgrade FORCE=1`). Everything else is yours: the starter code (`robot.cpp`, `auto.cpp`, `globals.h`, the examples) is copied in once and never overwritten, so change or delete any of it.
 
 ## Declaring Subsystems and Commands in robot.cpp
 
@@ -338,7 +338,7 @@ Extensions are optional add-ons, installed separately from the library and turne
 pros c apply cbsw
 ```
 
-An extension adds only its own files under `include/command-based-scheduler/extensions/`. It never changes your code, `main.cpp`/`main.h`, or the library. It does nothing until you turn it on, and upgrades by its own name (`pros c upgrade cbsw`).
+An extension adds only its own files under `include/command-based-scheduler/extensions/`. It never changes your code, `main.cpp`/`main.h`, or the library. It does nothing until you turn it on, and `make cbs-upgrade` upgrades it along with the library.
 
 ### Watchdog
 

@@ -40,15 +40,22 @@ make cbs-patch
 pros c apply cbsw         # any extension, any time
 ```
 
-Each extension adds only its own files under `include/command-based-scheduler/extensions/`, and does nothing until you turn it on in your code (see the extension's header, or [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md#extensions)). Each one upgrades by its own name, e.g. `pros c upgrade cbsw`.
+Each extension adds only its own files under `include/command-based-scheduler/extensions/`, and does nothing until you turn it on in your code (see the extension's header, or [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md#extensions)). `make cbs-upgrade` upgrades them along with the library.
 
 ### Upgrading
 
 ```
-pros c upgrade cbs        # the name you installed: cbs, cbsm, command-based-scheduler, ...
+make cbs-upgrade
 ```
 
-An upgrade replaces the library files (everything under `command-based-scheduler/`). Starter code, `main.cpp`/`main.h` and anything else you wrote stay untouched. Library files are not meant to be edited: an upgrade replaces them without warning.
+upgrades the library and every installed extension to the newest version in the PROS cache (`pros c upgrade` for each Command-Based Scheduler template in `project.pros`). An upgrade replaces the library files (everything under `command-based-scheduler/`). Starter code, `main.cpp`/`main.h` and anything else you wrote stay untouched.
+
+Library files are not meant to be edited. Each template ships a checksum list of its library files (`firmware/command-based-scheduler/*.cksum`), and:
+
+- every build warns about library files that changed since they were installed
+- `make cbs-upgrade` stops and lists them, so nothing is lost. Move the changes into your own files, or run `make cbs-upgrade FORCE=1` to copy the edited files into `cbs-backup/<date-time>/` and upgrade anyway.
+
+Line ending changes don't count as edits. `pros c upgrade cbs` still works on its own, but replaces edited library files without checking.
 
 ### Building the templates
 
@@ -82,9 +89,10 @@ uv run tests/run_all.py -k depot   # any pytest option
 | `test_scheduler.py` | Library behavior: scheduling, requirements, default commands, groups, decorators, bindings, loop monitoring. Built from `tests/host/` with a desktop compiler and stand-in PROS headers, one process per test | `g++` |
 | `test_generator.py` | `make subsystem` / `make command` | `sh`, `make` |
 | `test_patch.py` | `make cbs-patch` | `sh`, `make` |
+| `test_edits.py` | Library edit detection: the checksum lists, the build warning and `make cbs-upgrade`, against a stand-in PROS CLI | `sh`, `make` |
 | `test_compile.py` | Library headers, templates, the watchdog, the minimum variant and generated code compile for the V5 | Arm toolchain |
 | `test_packaging.py` | What `make template` puts in each zip | PROS CLI |
-| `test_install.py` | Each template in a fresh PROS project: patch, generators, full builds, the watchdog, upgrades | PROS CLI, Arm toolchain |
+| `test_install.py` | Each template in a fresh PROS project: patch, generators, full builds, the watchdog, edit detection, upgrades | PROS CLI, Arm toolchain |
 | `test_depot.py` | The depot updater the release workflow runs | |
 | `test_source.py` | Repo rules: library code includes only itself and PROS, the generator's markers and template lines exist, shipped scripts stay portable `sh`, doc style | |
 
@@ -126,8 +134,8 @@ src/robot.cpp                      # <-- you edit this: subsystems, commands, bi
 src/auto.cpp                       # <-- you edit this: the autonomous routine
 src/main.cpp                       # PROS entry points; runs robot.cpp/auto.cpp in each competition state
 
-firmware/command-based-scheduler.mk  # The "make cbs-patch" / "make subsystem" / "make command" targets
-firmware/command-based-scheduler/    # The scripts they run (new.sh, patch.sh) and the main.cpp/main.h copies cbs-patch installs (added when packaging)
+firmware/command-based-scheduler.mk  # The "make cbs-patch" / "make cbs-upgrade" / "make subsystem" / "make command" targets
+firmware/command-based-scheduler/    # The scripts they run (new.sh, patch.sh, edits.sh, upgrade.sh), plus the main.cpp/main.h copies and checksum lists added when packaging
 
 variants/minimum/                  # Blank robot.cpp/auto.cpp/globals.h the minimum template installs in place of the starter code
 

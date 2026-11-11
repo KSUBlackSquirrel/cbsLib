@@ -4,13 +4,16 @@ import zipfile
 
 import pytest
 
-from conftest import REPO, SHORT_NAMES, TEMPLATE_NAMES, normalize, template_state
+from conftest import REPO, SHORT_NAMES, TEMPLATE_NAMES, copy_repo_files, normalize, require, run, template_state
 
 STARTER_FILES = ["src/robot.cpp", "src/auto.cpp", "include/globals.h",
                  "include/subsystems/example_subsystem.h", "include/commands/example_command.h"]
 BLANK_TEMPLATE_COPIES = ["include/subsystems/template_subsystem.h", "include/commands/template_command.h"]
 PATCH_COPIES = {"firmware/command-based-scheduler/main.cpp": "src/main.cpp",
                 "firmware/command-based-scheduler/main.h": "include/main.h"}
+CHECKSUM_LISTS = {"cbs": "firmware/command-based-scheduler/library.cksum",
+                  "cbsm": "firmware/command-based-scheduler/library.cksum",
+                  "cbsw": "firmware/command-based-scheduler/watchdog.cksum"}
 
 
 def library_files():
@@ -20,8 +23,8 @@ def library_files():
         *(REPO / "include/command-based-scheduler/templates").glob("*.h"),
         *(REPO / "src/command-based-scheduler").glob("*.cpp"),
     ]]
-    return sorted([*files, "firmware/command-based-scheduler.mk", "firmware/command-based-scheduler/new.sh",
-                   "firmware/command-based-scheduler/patch.sh", *PATCH_COPIES])
+    scripts = [f"firmware/command-based-scheduler/{s}" for s in ["new.sh", "patch.sh", "edits.sh", "upgrade.sh"]]
+    return sorted([*files, "firmware/command-based-scheduler.mk", *scripts, *PATCH_COPIES, CHECKSUM_LISTS["cbs"]])
 
 
 def minimum_files():
@@ -78,8 +81,26 @@ def test_minimum_code_is_user_files(templates):
 
 def test_watchdog_holds_only_the_extension(templates):
     state = template_state(templates["cbsw"])
-    assert normalize(state["system_files"]) == ["include/command-based-scheduler/extensions/watchdog.h"]
+    assert normalize(state["system_files"]) == sorted(["include/command-based-scheduler/extensions/watchdog.h",
+                                                       CHECKSUM_LISTS["cbsw"]])
     assert state["user_files"] == []
+
+
+@pytest.mark.parametrize("name", CHECKSUM_LISTS)
+def test_checksum_list_covers_every_other_system_file(templates, name):
+    listed = [line.split()[2] for line in read(templates[name], CHECKSUM_LISTS[name]).decode().splitlines()]
+    system_files = normalize(template_state(templates[name])["system_files"])
+    assert sorted(listed) == [f for f in system_files if f != CHECKSUM_LISTS[name]]
+
+
+@pytest.mark.parametrize("name", CHECKSUM_LISTS)
+def test_unzipped_template_has_no_edits(templates, tmp_path, name):
+    require("sh")
+    with zipfile.ZipFile(templates[name]) as z:
+        z.extractall(tmp_path)
+    if not (tmp_path / "firmware/command-based-scheduler/edits.sh").exists():
+        copy_repo_files(tmp_path, "firmware/command-based-scheduler/edits.sh")
+    assert run(["sh", "firmware/command-based-scheduler/edits.sh", "list"], cwd=tmp_path).stdout == ""
 
 
 @pytest.mark.parametrize("name", ["cbs", "cbsm"])
