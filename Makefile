@@ -28,7 +28,7 @@ IS_LIBRARY:=0
 # Be sure that your header files are in the include directory inside of a folder with the
 # same name as what you set LIBNAME to below.
 LIBNAME:=command-based-scheduler
-VERSION:=0.4.0
+VERSION:=0.4.1
 # EXCLUDE_SRC_FROM_LIB= $(SRCDIR)/unpublishedfile.c
 # this line excludes opcontrol.c and similar files
 EXCLUDE_SRC_FROM_LIB+=$(foreach file, $(SRCDIR)/main,$(foreach cext,$(CEXTS),$(file).$(cext)) $(foreach cxxext,$(CXXEXTS),$(file).$(cxxext)))
@@ -59,7 +59,7 @@ TEMPLATE_FILES=$(INCDIR)/$(LIBNAME)/*.h $(INCDIR)/$(LIBNAME)/*.hpp
 # files they replace, e.g. variants/minimum/src/robot.cpp -> src/robot.cpp.
 # The minimum template also gets blank copies of the library templates in
 # include/subsystems/ and include/commands/.
-CBS_KERNELS:=^4.2.1
+CBS_KERNELS:=^4.2.3
 CBS_OUT:=template
 CBS_STAGE:=$(CBS_OUT)/stage
 

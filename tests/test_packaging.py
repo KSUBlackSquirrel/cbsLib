@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from conftest import REPO, SHORT_NAMES, TEMPLATE_NAMES, copy_repo_files, normalize, require, run, template_state
+from conftest import REPO, SHORT_NAMES, TEMPLATE_NAMES, copy_repo_files, makefile_var, normalize, require, run, template_state
 
 STARTER_FILES = ["src/robot.cpp", "src/auto.cpp", "include/globals.h",
                  "include/subsystems/example_subsystem.h", "include/commands/example_command.h"]
@@ -48,7 +48,7 @@ def test_template_metadata(templates, version, name):
     assert state["name"] == name
     assert state["version"] == version
     assert state["target"] == "v5"
-    assert state["supported_kernels"] == "^4.2.1"
+    assert state["supported_kernels"] == makefile_var("CBS_KERNELS")
 
 
 @pytest.mark.parametrize("name", TEMPLATE_NAMES)
