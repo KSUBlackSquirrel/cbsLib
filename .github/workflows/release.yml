@@ -2,15 +2,24 @@ name: Release
 
 # Publishing a GitHub Release tagged v<VERSION> (VERSION from the Makefile)
 # builds and tests every template, attaches the zips to the release, and adds
-# them to the depot branch: stable.json for releases, beta.json for
-# prereleases.
+# them to the depot branch: beta.json for a pre-release, stable.json for a
+# release. Unticking "pre-release" on a published beta promotes it: the same
+# tag is built again and added to stable.json, and beta.json keeps its entry.
+#
+# "prereleased" fires when a pre-release is published, "released" when a
+# release is published or a pre-release becomes one, so each runs once.
 
 on:
   release:
-    types: [published]
+    types: [prereleased, released]
 
 permissions:
   contents: write
+
+# Runs that push to the depot branch wait for each other
+concurrency:
+  group: depot
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -53,7 +62,7 @@ jobs:
       - name: Add templates to the depot
         run: |
           uv run .github/scripts/update_depot.py depot template "$TAG" "$GITHUB_REPOSITORY" \
-            ${{ github.event.release.prerelease && '--prerelease' || '' }}
+            ${{ github.event.action == 'prereleased' && '--prerelease' || '' }}
 
       - name: Push the depot branch
         working-directory: depot
@@ -64,6 +73,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Depot already up to date"
           else
-            git commit -m "Add $TAG templates"
+            git commit -m "Add $TAG templates to ${{ github.event.action == 'prereleased' && 'beta' || 'stable' }}"
             git push
           fi

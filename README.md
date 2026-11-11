@@ -68,9 +68,16 @@ builds every template zip (including the `cbs`/`cbsm`/`cbsw` short names) into `
 ### Releasing
 
 1. Set `VERSION:=` in the `Makefile` to the new version and commit it.
-2. Publish a GitHub Release tagged `v<VERSION>` (e.g. `v0.3.0`). Mark it as a prerelease for a beta.
+2. Publish a GitHub Release tagged `v<VERSION>` (e.g. `v0.4.1`). Tick "Set as a pre-release" to publish it as a beta first.
+3. To promote a tested beta, edit its release, untick "Set as a pre-release" and save.
 
-The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `stable.json` for releases, `beta.json` for prereleases. It stops without publishing anything when the tag doesn't match `VERSION`.
+The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `beta.json` for a pre-release, `stable.json` for a release or a promoted beta. A promoted beta stays in `beta.json` too. The workflow stops without publishing anything when the tag doesn't match `VERSION`.
+
+To try a beta, add the beta depot next to the stable one:
+
+```
+pros c add-depot command-based-scheduler-beta https://raw.githubusercontent.com/KSUBlackSquirrel/VexU-Code-Template/depot/beta.json
+```
 
 The [CI workflow](.github/workflows/ci.yml) runs the same build and tests on every push and pull request.
 
