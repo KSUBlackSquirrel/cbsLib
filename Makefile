@@ -28,7 +28,7 @@ IS_LIBRARY:=0
 # Be sure that your header files are in the include directory inside of a folder with the
 # same name as what you set LIBNAME to below.
 LIBNAME:=command-based-scheduler
-VERSION:=0.4.1
+VERSION:=0.4.2
 # EXCLUDE_SRC_FROM_LIB= $(SRCDIR)/unpublishedfile.c
 # this line excludes opcontrol.c and similar files
 EXCLUDE_SRC_FROM_LIB+=$(foreach file, $(SRCDIR)/main,$(foreach cext,$(CEXTS),$(file).$(cext)) $(foreach cxxext,$(CXXEXTS),$(file).$(cxxext)))
@@ -128,6 +128,24 @@ template: clean-template
 
 clean-template:
 	-@rm -rf "$(CBS_OUT)"
+
+################################################################################
+# Development setup
+#
+# The PROS kernel and LVGL aren't committed to this repo. "make setup" installs
+# them (common.mk, include/pros/, include/liblvgl/, firmware/*.a, ...) from the
+# PROS CLI. PROS also rewrites .gitignore and project.pros when it applies a
+# template, so those two are saved first and put back afterwards.
+CBS_DEV_KERNEL:=4.2.3
+CBS_DEV_LVGL:=9.2.0
+
+.PHONY: setup
+setup:
+	@cp .gitignore .cbs-setup.gitignore && cp project.pros .cbs-setup.project.pros; \
+	pros c apply kernel@$(CBS_DEV_KERNEL) --force-apply --no-upgrade-user-files && \
+	pros c apply liblvgl@$(CBS_DEV_LVGL) --force-apply --no-upgrade-user-files; s=$$?; \
+	mv .cbs-setup.gitignore .gitignore; mv .cbs-setup.project.pros project.pros; exit $$s
+	@test -f common.mk || { echo "error: PROS didn't install the kernel (is the PROS CLI installed?)" >&2; exit 1; }
 
 .DEFAULT_GOAL=quick
 

@@ -1,5 +1,5 @@
 name: Set up PROS
-description: Installs fixed versions of uv, Python, the PROS CLI and the Arm GNU toolchain
+description: Installs fixed versions of uv, Python, the PROS CLI and the Arm GNU toolchain, then the PROS kernel and LVGL ("make setup")
 
 # python-packages-before limits every Python package without its own pin (the
 # PROS CLI's and pytest's dependencies) to releases published before that time.
@@ -69,3 +69,7 @@ runs:
       shell: bash
       run: |
         echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"
+
+    - name: Install the PROS kernel and LVGL into the repo
+      shell: bash
+      run: make setup

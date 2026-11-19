@@ -16,6 +16,14 @@ temp.errors
 *.ini
 .d/
 
+# PROS kernel and LVGL files, installed by "make setup" (not part of this repo)
+/common.mk
+/include/api.h
+/include/pros/
+/include/liblvgl/
+/firmware/*.a
+/firmware/v5*.ld
+
 # Built PROS templates (make template)
 template/
 

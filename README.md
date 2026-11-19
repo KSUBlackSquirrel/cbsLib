@@ -4,7 +4,7 @@ An FRC/WPILib-style command-based framework for VEX V5 / VEX U robots on [PROS](
 
 If you know WPILib's command framework, this feels familiar: subsystems own hardware, commands read and act on subsystems, a scheduler resolves conflicts, and `robot.cpp` is your `RobotContainer`.
 
-This repo is the framework's source and a complete, buildable PROS project with the starter code installed. Changes are built and tested here before a release.
+This repo is the framework's source and a PROS project with the starter code installed (see [Developing the library](#developing-the-library) to set up a clone). Changes are built and tested here before a release.
 
 ## Installing into a PROS project
 
@@ -29,6 +29,18 @@ make cbs-patch
 | `command-based-scheduler-watchdog` | `cbsw` | Extension: reports slow scheduler loops. Install with `pros c apply cbsw` |
 
 Starter and minimum install the same `main.cpp`/`main.h` through `make cbs-patch`. A project has exactly one of the four starter/minimum names installed.
+
+### Getting started
+
+1. Read [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md). It explains the framework, how to add a subsystem or command, and the conventions the codebase follows.
+2. Start editing `src/robot.cpp` (subsystems, commands, bindings) and `src/auto.cpp` (the autonomous routine). Create new subsystems and commands with:
+
+   ```
+   make subsystem NAME=Intake
+   make command NAME=SpinIntake SUBSYSTEM=Intake
+   ```
+
+   and delete the `example*` starter code once you have real ones.
 
 ### Extensions
 
@@ -105,20 +117,33 @@ uv run tests/run_all.py -k depot   # any pytest option
 
 A test whose tool isn't installed is skipped locally and fails in CI. Tests that install templates add them to the PROS cache and remove them when the run ends.
 
-## Working from this repo
+## Developing the library
 
-1. **Use this template** (the green "Use this template" button on GitHub), or clone it.
-2. Install the [PROS CLI](https://pros.cs.purdue.edu/v5/getting-started/installation.html) and the PROS VSCode extension.
-3. Open the project folder in VSCode. Build with `pros make`, upload with `pros upload` (or the matching buttons in the PROS extension).
-4. Read [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md). It explains the framework, how to add a subsystem or command, and the conventions the codebase follows.
-5. Start editing [`src/robot.cpp`](./src/robot.cpp) (subsystems, commands, bindings) and [`src/auto.cpp`](./src/auto.cpp) (the autonomous routine). Create new subsystems and commands with:
+This repo is for working on the framework itself. To use it on a robot, install it into your own PROS project from the depot (see [Installing into a PROS project](#installing-into-a-pros-project)); a copy of this repo can't be upgraded with `make cbs-upgrade`.
+
+### Setting up a fresh clone
+
+The PROS kernel and LVGL aren't committed to this repo, so a fresh clone doesn't build until `make setup` installs them.
+
+1. Install the [PROS CLI](https://pros.cs.purdue.edu/v5/getting-started/installation.html) and the Arm toolchain. The PROS VSCode extension installs both. CI uses fixed versions, listed in [`.github/actions/setup-pros/action.yml`](.github/actions/setup-pros/action.yml).
+2. Install [uv](https://docs.astral.sh/uv/) to run the tests, plus the tools in the "Needs" column under [Testing](#testing) for the tests you want to run.
+3. Clone, set up and build:
 
    ```
-   make subsystem NAME=Intake
-   make command NAME=SpinIntake SUBSYSTEM=Intake
+   git clone https://github.com/KSUBlackSquirrel/cbsLib.git
+   cd cbsLib
+   make setup                       # installs the PROS kernel and LVGL
+   make                             # builds the starter project
+   uv run tests/run_all.py --fast   # quick check
    ```
 
-   and delete the `example*` starter code once you have real ones.
+`make setup` applies `kernel@$(CBS_DEV_KERNEL)` and `liblvgl@$(CBS_DEV_LVGL)` (set in the `Makefile`) from the PROS CLI, downloading them the first time. That installs `common.mk`, `include/api.h`, `include/pros/`, `include/liblvgl/`, `firmware/*.a` and `firmware/v5*.ld`, all in `.gitignore`. PROS rewrites `.gitignore` and `project.pros` when it applies a template, so `make setup` puts both back afterwards. Running it again is safe.
+
+To move to a newer kernel, run `pros c apply kernel@<version>` (it updates `project.pros`), undo its `.gitignore` change with `git checkout .gitignore`, set `CBS_DEV_KERNEL` in the `Makefile` to match (and `CBS_KERNELS` if the templates need the newer kernel), then run the full tests.
+
+### Trying the starter code
+
+The starter project in this repo builds and uploads like any PROS project (`pros make`, `pros upload`, or the PROS extension's buttons). Start in [`src/robot.cpp`](./src/robot.cpp) (subsystems, commands, bindings) and [`src/auto.cpp`](./src/auto.cpp) (the autonomous routine), and see [`FRAMEWORK_GUIDE.md`](./FRAMEWORK_GUIDE.md) for how the framework works.
 
 ## Layout
 
