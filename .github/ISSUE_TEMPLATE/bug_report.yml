@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in the framework doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows the problem
+      description: The smallest subsystem, command or robot.cpp that reproduces it.
+      render: cpp
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Build or terminal output
+      description: Any errors or warnings from the build, or from the brain's terminal.
+      render: shell
+
+  - type: dropdown
+    id: template
+    attributes:
+      label: Template
+      options:
+        - command-based-scheduler (cbs)
+        - command-based-scheduler-minimum (cbsm)
+        - Working from a clone of this repo
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: extensions
+    attributes:
+      label: Extensions installed
+      options:
+        - label: watchdog (cbsw)
+
+  - type: input
+    id: cbs-version
+    attributes:
+      label: Command-Based Scheduler version
+      description: The version in project.pros, e.g. 0.4.1
+    validations:
+      required: true
+
+  - type: input
+    id: kernel-version
+    attributes:
+      label: PROS kernel version
+      description: The kernel version in project.pros, e.g. 4.2.3
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I haven't edited the library files (a build would warn about edited library files)
+        - label: I searched the existing issues for this bug

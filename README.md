@@ -184,6 +184,10 @@ tests/                             # Test suite: uv run tests/run_all.py
 - Autonomous schedules commands rather than calling `pros::delay()` directly. `robotAutoInit()` in `src/auto.cpp` shows the pattern: build a `SequentialCommandGroup`/`ParallelCommandGroup` out of the same commands (or `subsystem.runFor(...)`/`runOnce(...)`/`runUntil(...)` one-liners) that drive teleop, and hand it to `Scheduler::getInstance().schedule(...)` once. Autonomous runs the same tested subsystem code as teleop.
 - Library code never includes your files (`main.h`, `globals.h`), so everything in starter code can be changed or removed.
 
+## Contributing
+
+Contributions are welcome. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for how to set up, the rules for library code and how pull requests are reviewed. Ask questions in [Discussions](https://github.com/KSUBlackSquirrel/cbsLib/discussions).
+
 ## License
 
 MIT, see [`LICENSE`](./LICENSE).
