@@ -83,7 +83,9 @@ builds every template zip (including the `cbs`/`cbsm`/`cbsw` short names) into `
 2. Publish a GitHub Release tagged `v<VERSION>` (e.g. `v0.4.1`). Tick "Set as a pre-release" to publish it as a beta first.
 3. To promote a tested beta, edit its release, untick "Set as a pre-release" and save.
 
-The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `beta.json` for a pre-release, `stable.json` for a release or a promoted beta. A promoted beta stays in `beta.json` too. The workflow stops without publishing anything when the tag doesn't match `VERSION`.
+The [Release workflow](.github/workflows/release.yml) builds and tests every template, attaches the zips to the release, and adds them to the `depot` branch: `beta.json` for a pre-release, `stable.json` for a release. Promoting a beta adds the zips already attached to it to `stable.json` without building again, and it stays in `beta.json` too. The workflow stops without publishing anything when the tag doesn't match `VERSION`.
+
+GitHub runs the Release workflow as it was at the release's tagged commit. To use the current workflow for an older release (for example to promote a beta tagged before a workflow fix), open the Release workflow on the Actions tab, choose "Run workflow" and enter the tag: it adds that release's attached zips to `beta.json` or `stable.json`, whichever matches the release.
 
 To try a beta, add the beta depot next to the stable one:
 

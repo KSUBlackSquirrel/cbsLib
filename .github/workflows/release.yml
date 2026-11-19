@@ -3,15 +3,26 @@ name: Release
 # Publishing a GitHub Release tagged v<VERSION> (VERSION from the Makefile)
 # builds and tests every template, attaches the zips to the release, and adds
 # them to the depot branch: beta.json for a pre-release, stable.json for a
-# release. Unticking "pre-release" on a published beta promotes it: the same
-# tag is built again and added to stable.json, and beta.json keeps its entry.
+# release.
 #
-# "prereleased" fires when a pre-release is published, "released" when a
-# release is published or a pre-release becomes one, so each runs once.
+# Unticking "pre-release" on a published beta promotes it: the zips already
+# attached to the release are added to stable.json as they are, without
+# building again, and beta.json keeps its entry.
+#
+# GitHub runs this file as it was at the release's tagged commit, so a release
+# tagged before a change here doesn't get the change. "Run workflow" on the
+# Actions tab runs the current file for an existing release instead: it adds
+# the zips attached to that release to beta.json or stable.json, whichever
+# matches the release now.
 
 on:
   release:
     types: [prereleased, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of a release with templates attached (e.g. v0.4.1)
+        required: true
 
 permissions:
   contents: write
@@ -25,11 +36,31 @@ jobs:
   release:
     runs-on: ubuntu-26.04
     env:
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A release that already has template zips attached (a promoted beta, or
+      # "Run workflow") reuses them; one without any builds them.
+      - name: Check the release
+        id: release
+        run: |
+          prerelease=$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)
+          zips=$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(endswith(".zip"))] | length')
+          if [ "$prerelease" = true ]; then channel=beta; else channel=stable; fi
+          if [ "$zips" -gt 0 ]; then build=false; else build=true; fi
+          if [ "$build" = true ] && [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "::error::Release $TAG has no template zips attached - publish it to build them"
+            exit 1
+          fi
+          echo "Release $TAG: $channel, $zips template zips attached, build=$build"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
       - name: Check the tag matches the Makefile version
+        if: steps.release.outputs.build == 'true'
         run: |
           version=$(sed -n 's/^VERSION:=//p' Makefile)
           if [ "$TAG" != "v$version" ]; then
@@ -38,20 +69,27 @@ jobs:
           fi
 
       - uses: ./.github/actions/setup-pros
+        if: steps.release.outputs.build == 'true'
 
       - name: Build
+        if: steps.release.outputs.build == 'true'
         run: make
 
       - name: Test
+        if: steps.release.outputs.build == 'true'
         run: uv run tests/run_all.py
 
       - name: Package templates
+        if: steps.release.outputs.build == 'true'
         run: make template
 
       - name: Attach templates to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.release.outputs.build == 'true'
         run: gh release upload "$TAG" template/*.zip --clobber
+
+      - name: Download the release's templates
+        if: steps.release.outputs.build == 'false'
+        run: gh release download "$TAG" --pattern '*.zip' --dir template
 
       - name: Check out the depot branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,10 +97,11 @@ jobs:
           ref: depot
           path: depot
 
+      # update_depot.py only uses the standard library
       - name: Add templates to the depot
         run: |
-          uv run .github/scripts/update_depot.py depot template "$TAG" "$GITHUB_REPOSITORY" \
-            ${{ github.event.action == 'prereleased' && '--prerelease' || '' }}
+          python3 .github/scripts/update_depot.py depot template "$TAG" "$GITHUB_REPOSITORY" \
+            ${{ steps.release.outputs.channel == 'beta' && '--prerelease' || '' }}
 
       - name: Push the depot branch
         working-directory: depot
@@ -73,6 +112,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Depot already up to date"
           else
-            git commit -m "Add $TAG templates to ${{ github.event.action == 'prereleased' && 'beta' || 'stable' }}"
+            git commit -m "Add $TAG templates to ${{ steps.release.outputs.channel }}"
             git push
           fi
