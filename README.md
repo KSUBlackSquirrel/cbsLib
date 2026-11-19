@@ -11,7 +11,7 @@ This repo is the framework's source and a complete, buildable PROS project with 
 The framework is distributed as PROS templates through this repo's `depot` branch:
 
 ```
-pros c add-depot command-based-scheduler https://raw.githubusercontent.com/KSUBlackSquirrel/VexU-Code-Template/depot/stable.json
+pros c add-depot command-based-scheduler https://raw.githubusercontent.com/KSUBlackSquirrel/cbsLib/depot/stable.json
 pros c new-project my-robot v5
 cd my-robot
 pros c apply cbs          # or: pros c apply command-based-scheduler
@@ -76,7 +76,7 @@ The [Release workflow](.github/workflows/release.yml) builds and tests every tem
 To try a beta, add the beta depot next to the stable one:
 
 ```
-pros c add-depot command-based-scheduler-beta https://raw.githubusercontent.com/KSUBlackSquirrel/VexU-Code-Template/depot/beta.json
+pros c add-depot command-based-scheduler-beta https://raw.githubusercontent.com/KSUBlackSquirrel/cbsLib/depot/beta.json
 ```
 
 The [CI workflow](.github/workflows/ci.yml) runs the same build and tests on every push and pull request.

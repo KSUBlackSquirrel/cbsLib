@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("update_depot", REPO / ".github/sc
 update_depot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_depot)
 
-REPO_NAME = "KSUBlackSquirrel/VexU-Code-Template"
+REPO_NAME = "KSUBlackSquirrel/cbsLib"
 
 
 def make_zip(folder, name, version, kernels="^4.2.1"):
