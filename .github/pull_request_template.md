@@ -12,5 +12,5 @@ Fixes #<!-- issue number, if there is one -->
 
 - [ ] Tests pass (`uv run tests/run_all.py --fast` at least; CI runs the full suite)
 - [ ] New or changed library behavior has a test in `tests/host/scheduler_tests.cpp`
-- [ ] `FRAMEWORK_GUIDE.md`, the README and the starter code are updated if this changes how teams use the framework
+- [ ] The wiki (`docs/wiki/`), the README and the starter code are updated if this changes how teams use the framework
 - [ ] `VERSION` in the `Makefile` is unchanged (maintainers set it at release)
