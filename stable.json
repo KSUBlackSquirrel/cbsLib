@@ -1,0 +1,62 @@
+[
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/cbs%400.4.1.zip"
+    },
+    "name": "cbs",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/cbsm%400.4.1.zip"
+    },
+    "name": "cbsm",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/cbsw%400.4.1.zip"
+    },
+    "name": "cbsw",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/command-based-scheduler%400.4.1.zip"
+    },
+    "name": "command-based-scheduler",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/command-based-scheduler-minimum%400.4.1.zip"
+    },
+    "name": "command-based-scheduler-minimum",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v0.4.1/command-based-scheduler-watchdog%400.4.1.zip"
+    },
+    "name": "command-based-scheduler-watchdog",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.4.1"
+  }
+]
