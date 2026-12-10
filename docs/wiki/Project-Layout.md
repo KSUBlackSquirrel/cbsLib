@@ -1,6 +1,6 @@
 # Project Layout
 
-This is what a project looks like after `pros c apply cbs` and `make cbs-patch`. Files marked **library** belong to cbsLib and are replaced on upgrade; everything else is yours.
+This is what a project looks like after `pros c apply command-based-scheduler` and `make cbs-patch`. Files marked **library** belong to cbsLib and are replaced on upgrade; everything else is yours.
 
 ```
 include/

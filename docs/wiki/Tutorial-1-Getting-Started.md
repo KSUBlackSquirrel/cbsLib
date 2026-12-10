@@ -1,6 +1,6 @@
 # Tutorial 1: Getting Started
 
-This tutorial tours the project that `pros c apply cbs` and `make cbs-patch` created (see [Installation](Installation.md)), builds it, and tries the starter code on a robot.
+This tutorial tours the project that `pros c apply command-based-scheduler` and `make cbs-patch` created (see [Installation](Installation.md)), builds it, and tries the starter code on a robot.
 
 ## The files you'll edit
 

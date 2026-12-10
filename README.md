@@ -28,7 +28,7 @@ If you know WPILib's command framework, this feels familiar: `robot.cpp` is your
 
 ```
 pros c add-depot command-based-scheduler https://raw.githubusercontent.com/KSUBlackSquirrel/cbsLib/depot/stable.json
-pros c apply cbs
+pros c apply command-based-scheduler   # short name: cbs
 make cbs-patch
 ```
 

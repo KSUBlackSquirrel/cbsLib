@@ -7,7 +7,7 @@ The watchdog is an optional extension that times each step of the scheduler loop
 From your project folder, on top of any cbsLib install:
 
 ```
-pros c apply cbsw
+pros c apply command-based-scheduler-watchdog   # short name: cbsw
 ```
 
 This adds `include/command-based-scheduler/extensions/watchdog.h` and nothing else. `make cbs-upgrade` keeps it up to date along with the library.

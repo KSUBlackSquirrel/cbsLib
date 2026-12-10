@@ -29,7 +29,7 @@ make cbs-upgrade FORCE=1
 
 This copies the edited files into `cbs-backup/<date-time>/` first, then upgrades. Line ending changes don't count as edits.
 
-> **Note:** `pros c upgrade cbs` still works on its own, but it replaces edited library files without checking. Prefer `make cbs-upgrade`.
+> **Note:** `pros c upgrade command-based-scheduler` still works on its own, but it replaces edited library files without checking. Prefer `make cbs-upgrade`.
 
 ## Upgrading the PROS kernel
 

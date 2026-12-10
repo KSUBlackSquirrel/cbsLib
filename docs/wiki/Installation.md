@@ -10,8 +10,8 @@ A depot tells the PROS CLI where to find a template and its new versions. Add th
 pros c add-depot command-based-scheduler https://raw.githubusercontent.com/KSUBlackSquirrel/cbsLib/depot/stable.json
 pros c new-project my-robot v5     # or use an existing project
 cd my-robot
-pros c apply cbs                   # install the library and starter code
-make cbs-patch                     # one-time setup, see below
+pros c apply command-based-scheduler   # short name: cbs. Installs the library and starter code
+make cbs-patch                         # one-time setup, see below
 ```
 
 Build and upload the project as usual (`pros mu`, or the PROS extension's buttons).
@@ -31,8 +31,8 @@ pros c add-depot command-based-scheduler-beta https://raw.githubusercontent.com/
 Every release on the [Releases page](https://github.com/KSUBlackSquirrel/cbsLib/releases) has the template zips attached. Download the one you want, then from your project folder:
 
 ```
-pros c fetch cbs@0.4.1.zip
-pros c apply cbs
+pros c fetch command-based-scheduler@0.4.1.zip   # short name: cbs@0.4.1.zip
+pros c apply command-based-scheduler             # short name: cbs
 make cbs-patch
 ```
 
@@ -63,7 +63,7 @@ Until a project is patched, every build prints a warning that nothing starts the
 Extensions add optional features. Apply them on top of any install, before or after `make cbs-patch`:
 
 ```
-pros c apply cbsw
+pros c apply command-based-scheduler-watchdog   # short name: cbsw
 ```
 
 An extension only adds its own files under `include/command-based-scheduler/extensions/`. It never changes your code or the library, and does nothing until you turn it on in your code. See [Watchdog](Watchdog.md).
