@@ -886,3 +886,28 @@ TEST(watchdogIgnoresFastLoops) {
     scheduler().run();
     EXPECT(!Watchdog::getInstance().hasSlowEpochs());
 }
+
+TEST(watchdogThresholdChangesWhichPhasesAreSlow) {
+    start();
+    SlowSubsystem sub;
+    scheduler().setLoopMonitor(&Watchdog::getInstance());
+    EXPECT(Watchdog::getInstance().getThreshold() == 5);
+    Watchdog::getInstance().setThreshold(10);
+    EXPECT(Watchdog::getInstance().getThreshold() == 10);
+    sub.ms = 8;    // over the default 5ms, under the new 10ms
+    scheduler().run();
+    EXPECT(!Watchdog::getInstance().hasSlowEpochs());
+    sub.ms = 12;   // over 10ms, though the whole loop is still under 20ms
+    scheduler().run();
+    EXPECT(Watchdog::getInstance().hasSlowEpochs());
+}
+
+TEST(watchdogThresholdDoesNotChangeTheLoopLimit) {
+    start();
+    SlowSubsystem sub;
+    scheduler().setLoopMonitor(&Watchdog::getInstance());
+    Watchdog::getInstance().setThreshold(100);
+    sub.ms = 25;   // under the phase threshold, but over the 20ms loop time
+    scheduler().run();
+    EXPECT(Watchdog::getInstance().hasSlowEpochs());
+}

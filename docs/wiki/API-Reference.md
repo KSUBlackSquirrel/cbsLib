@@ -141,4 +141,6 @@ All of `pros::Controller`'s methods (`get_analog()`, `get_digital()`, `rumble()`
 | `static Watchdog& getInstance()` | The watchdog |
 | `void printEpochs() const` | Prints the last loop's step timings |
 | `uint32_t getTotalTime() const` | The last loop's total time, in milliseconds |
-| `bool hasSlowEpochs(uint32_t thresholdMs = 5) const` | True if a step took longer than the threshold or the loop longer than 20 ms |
+| `bool hasSlowEpochs() const` | True if the last loop had a step longer than the step threshold, or took longer than 20 ms in total |
+| `void setThreshold(uint32_t thresholdMs)` | Sets the step threshold in milliseconds (default 5). The 20 ms whole-loop limit doesn't change. |
+| `uint32_t getThreshold() const` | The current step threshold, in milliseconds |

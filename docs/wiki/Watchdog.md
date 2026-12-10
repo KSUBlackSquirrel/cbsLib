@@ -26,7 +26,12 @@ void robotInit() {
 
 ## Reading the output
 
-A loop counts as slow when any step takes more than 5 milliseconds, or the whole loop takes more than 20. For each slow loop the watchdog prints:
+The scheduler runs every 20 milliseconds, so a loop has 20 milliseconds to do all of its work before it starts delaying the next one. The watchdog reports a loop as slow when either:
+
+- any **one step** takes more than the **step threshold**, 5 milliseconds unless you [change it](#changing-the-step-threshold)
+- **all four steps together** take more than **20 milliseconds**, the scheduler's loop time
+
+For each slow loop the watchdog prints a breakdown. In this example the loop was reported because `commands.execute()` took 12 milliseconds, over the 5 millisecond limit for one step, even though the whole loop (13 milliseconds) still fit in 20:
 
 ```
 [WATCHDOG] WARNING: Slow loop detected!
@@ -46,6 +51,19 @@ A loop counts as slow when any step takes more than 5 milliseconds, or the whole
 | `defaults.schedule()` | Starting default commands, plus their `initialize()` |
 
 Common causes are `pros::delay()` inside a command or subsystem (never block in the scheduler loop), heavy brain screen drawing every loop, and slow sensor reads.
+
+## Changing the step threshold
+
+If the watchdog keeps reporting a step you know is fine, for example a subsystem that redraws the brain screen every loop, raise the step threshold with `setThreshold()`:
+
+```cpp
+void robotInit() {
+    Scheduler::getInstance().setLoopMonitor(&Watchdog::getInstance());
+    Watchdog::getInstance().setThreshold(10);   // allow up to 10 ms per step
+}
+```
+
+The threshold is in milliseconds and only applies to single steps. The 20 millisecond limit for the whole loop doesn't change, because it's how often the scheduler runs. `getThreshold()` returns the current value.
 
 ## Turning it off
 
