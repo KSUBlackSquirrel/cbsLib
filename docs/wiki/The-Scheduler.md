@@ -1,6 +1,6 @@
 # The Scheduler
 
-The scheduler runs everything: it updates subsystems, checks bindings, runs commands and resolves conflicts between them. There is one scheduler, reached with `Scheduler::getInstance()`. `main.cpp` starts it and runs it, so most code only needs `schedule()`.
+The scheduler runs everything: it updates subsystems, checks bindings, runs commands and resolves conflicts between them. There is only one scheduler, reached with `Scheduler::getInstance()`. `main.cpp` starts it and runs it, so most code only needs `schedule()`.
 
 ## The loop
 

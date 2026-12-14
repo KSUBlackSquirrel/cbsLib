@@ -27,7 +27,7 @@ void configureBindings() {
 | Binding | Behavior |
 |---|---|
 | `onTrue(cmd)` | Schedules the command when the button is pressed. It then runs until it finishes or is interrupted. |
-| `onFalse(cmd)` | Schedules the command when the button is released. |
+| `onFalse(cmd)` | Schedules the command when the button is released. It also runs until it finishes or is interrupted. |
 | `whileTrue(cmd)` | Schedules the command when the button is pressed and cancels it when the button is released. |
 
 Buttons: `A()`, `B()`, `X()`, `Y()`, `UP()`, `DOWN()`, `LEFT()`, `RIGHT()`, `L1()`, `L2()`, `R1()`, `R2()`.

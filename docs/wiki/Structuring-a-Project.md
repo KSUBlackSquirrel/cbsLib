@@ -34,7 +34,7 @@ Subsystems and commands are plain global objects, built in the same line they're
 ```cpp
 Controller controller(global::drive::kMainControllerID);
 
-IntakeSubsystem intakeSub;                  // built immediately
+IntakeSubsystem intakeSub;                   // built immediately
 SpinIntakeCommand spinIntakeCmd{&intakeSub}; // built immediately, takes a pointer
 
 auto outtakeCmd = intakeSub.run([] { intakeSub.outtake(); });
@@ -73,7 +73,7 @@ void robotInit() {
 |---|---|
 | `robotInit()` | Default commands, sensor calibration, one-time setup |
 | `configureBindings()` | Button and joystick bindings |
-| `robotDisabled()` | Status displays while disabled. Motors can't move while disabled. |
+| `robotDisabled()` | Status displays while disabled. Nothing should cause movement while disabled. |
 | `robotCompInit()` | Competition-only setup like an autonomous selector. Only runs when connected to a competition switch or field control. |
 | `robotTeleop()` | Telemetry and debugging only |
 
@@ -98,10 +98,19 @@ Put values you might tune or change in `include/globals.h`, grouped into a names
 
 ```cpp
 namespace global {
+
 namespace intake {
 const int kMotorPort = 2;
 const pros::MotorGears kGearset = pros::MotorGears::green;
 } // namespace intake
+
+namespace outtake {
+const int kMotorPort = 3;
+const double kSpeed = 0.8;
+} // namespace outtake
+
+// Add a namespace like these for each new subsystem: lift, drive, ...
+
 } // namespace global
 ```
 

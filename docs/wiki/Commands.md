@@ -15,7 +15,7 @@ Only `isFinished()` is required; the others do nothing by default.
 
 ## Writing a command
 
-Generate one with `make command` (see [Make Targets](Make-Targets.md)), or copy `include/command-based-scheduler/templates/template_command.h` into `include/commands/` and rename the class. A command that moves a subsystem to a position:
+Generate one with `make command` (see [Make Targets](Make-Targets.md)), or copy `include/command-based-scheduler/templates/template_command.h` into `include/commands/` and rename the class. This example moves a lift to a height, using a `LiftSubsystem` with `moveTo()`, `isAt()` and `stop()` methods:
 
 ```cpp
 #include "command-based-scheduler/commandBase.h"

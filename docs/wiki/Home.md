@@ -19,8 +19,8 @@ Then use the [Command-Based Programming](What-Is-Command-Based.md) pages to go d
 | Section | What's in it |
 |---|---|
 | [Installation](Installation.md), [Upgrading](Upgrading.md) | Getting the framework into a project and keeping it up to date |
-| Tutorials | Step by step, from an empty project to driver control and an autonomous routine |
-| Command-Based Programming | How commands, compositions, subsystems, bindings and the scheduler work, and how to structure a project |
+| [Tutorials](Tutorial-1-Getting-Started.md) | Step by step, from an empty project to driver control and an autonomous routine |
+| [Command-Based Programming](What-Is-Command-Based.md) | How commands, compositions, subsystems, bindings and the scheduler work, and how to structure a project |
 | [Watchdog](Watchdog.md) | The optional extension that reports slow scheduler loops |
 | Reference | [Make targets](Make-Targets.md), [project layout](Project-Layout.md), [naming conventions](Naming-Conventions.md) and the [API reference](API-Reference.md) |
 | [FAQ](FAQ.md) | Common questions and problems |

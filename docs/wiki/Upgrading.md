@@ -6,7 +6,7 @@ From your project folder, in the PROS terminal:
 make cbs-upgrade
 ```
 
-This upgrades the library and every installed extension to the newest version the PROS CLI knows about (it runs `pros c upgrade` for each cbsLib template listed in `project.pros`). Run `pros c update` first if you want the CLI to check the depot for new versions.
+This upgrades the library and every installed extension to the newest version in the depot (it runs `pros c upgrade` for each cbsLib template listed in `project.pros`, which checks the depot for new versions first).
 
 ## What an upgrade changes
 

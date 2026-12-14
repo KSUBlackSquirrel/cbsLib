@@ -32,7 +32,7 @@ Groups take pointers to commands: `&cmd` for a command you declared, or `.get()`
 static WaitCommand pause{0.5};
 
 static SequentialCommandGroup routine(
-    intakeSub.runOnce([] { intakeSub.reset(); }).get(),
+    liftSub.runOnce([] { liftSub.resetPosition(); }).get(),
     &liftUpCmd,
     &pause,
     &driveAndIntakeCmd
