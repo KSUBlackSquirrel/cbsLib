@@ -1,0 +1,52 @@
+name: Wiki
+
+# Publishes docs/wiki/ to the GitHub Wiki on every push to stable that changes
+# it. The wiki's pages are replaced by docs/wiki/ exactly (pages that aren't in
+# docs/wiki/ are removed), so edit pages here, not on github.com.
+#
+# Links between pages are written Page-Name.md so they also work when browsing
+# docs/wiki/ in the repo; the .md is removed when publishing, since wiki links
+# have no extension. The wiki commit is credited to the author of the commit
+# that changed docs/wiki/.
+
+on:
+  push:
+    branches: [stable]
+    paths:
+      - docs/wiki/**
+      - .github/workflows/wiki.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Publish docs/wiki to the GitHub Wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR_NAME: ${{ github.event.head_commit.author.name || github.actor }}
+          AUTHOR_EMAIL: ${{ github.event.head_commit.author.email || format('{0}@users.noreply.github.com', github.actor) }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+          find wiki -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp docs/wiki/*.md wiki/
+          sed -i -E 's/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/](\1\2)/g' wiki/*.md
+
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki already up to date"
+            exit 0
+          fi
+          git -c user.name="$AUTHOR_NAME" -c user.email="$AUTHOR_EMAIL" \
+            commit -m "Publish wiki from ${GITHUB_SHA::7}"
+          git push

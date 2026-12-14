@@ -152,11 +152,12 @@ void robotDisabled() {
 }
 
 /**
- * @brief Called once at competition start, before autonomous
+ * @brief Called repeatedly before autonomous at a competition (~50 times/second)
  *
- * Runs once when connected to Field Management System or the VEX
- * Competition Switch. Use for an autonomous selector or other
- * competition-only setup. Does NOT run during untethered testing.
+ * Runs every cycle while connected to Field Management System or the VEX
+ * Competition Switch, after initialize() and until autonomous or opcontrol
+ * starts. Use for an autonomous selector or other competition-only setup.
+ * Does NOT run during untethered testing.
  */
 void robotCompInit() {
 }

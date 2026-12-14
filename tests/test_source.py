@@ -11,7 +11,9 @@ LIBRARY_FILES = sorted(
 )
 SHIPPED_SCRIPTS = sorted((REPO / "firmware/command-based-scheduler").glob("*.sh"))
 ROBOT_CPPS = [REPO / "src/robot.cpp", REPO / "variants/minimum/src/robot.cpp"]
-DOCS = sorted(p for p in REPO.glob("*.md"))
+WIKI = REPO / "docs/wiki"
+WIKI_PAGES = sorted(WIKI.glob("*.md"))
+DOCS = sorted([*REPO.glob("*.md"), *WIKI_PAGES])
 
 
 def rel(path):
@@ -126,3 +128,27 @@ def test_doc_paragraphs_are_one_line(path):
         if next_n == n + 1 and line.strip() and not line.strip().startswith(("#", "|")) and not starts_block(next_line)
     ]
     assert not wrapped, f"{rel(path)} lines {wrapped} continue on the next line"
+
+
+# ---------------------------------------------------------------------------
+# Wiki: docs/wiki/ is published to the GitHub Wiki by .github/workflows/wiki.yml
+# ---------------------------------------------------------------------------
+
+def test_wiki_has_home_and_sidebar():
+    assert (WIKI / "Home.md").is_file() and (WIKI / "_Sidebar.md").is_file()
+
+
+@pytest.mark.parametrize("path", WIKI_PAGES, ids=rel)
+def test_wiki_links_point_to_wiki_pages(path):
+    """Links between pages are written Page-Name.md (publishing strips the .md)."""
+    text = path.read_text(encoding="utf-8")
+    targets = re.findall(r"\]\(([^)#:\s]+\.md)(?:#[^)]*)?\)", text)
+    missing = sorted({t for t in targets if not (WIKI / t).is_file()})
+    assert not missing, f"{rel(path)} links to missing pages: {missing}"
+
+
+def test_every_wiki_page_is_in_the_sidebar():
+    sidebar = (WIKI / "_Sidebar.md").read_text(encoding="utf-8")
+    pages = {p.name for p in WIKI_PAGES if not p.name.startswith("_")}
+    missing = sorted(p for p in pages if f"({p})" not in sidebar)
+    assert not missing, f"pages missing from _Sidebar.md: {missing}"
