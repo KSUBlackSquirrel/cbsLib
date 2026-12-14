@@ -1,6 +1,6 @@
 # Tutorial 3: Your First Command
 
-A command is one thing the robot does, like running the intake. In this tutorial you'll write a command that runs the intake from [Tutorial 2](Tutorial-2-Your-First-Subsystem.md) and bind it to a button.
+A command is one thing the robot does, like running the intake. In this tutorial you'll make a command that runs the intake from [Tutorial 2](Tutorial-2-Your-First-Subsystem.md), and bind it to a button.
 
 ## Generate the file
 
@@ -8,11 +8,11 @@ A command is one thing the robot does, like running the intake. In this tutorial
 make command NAME=SpinIntake SUBSYSTEM=Intake
 ```
 
-This creates `include/commands/spinIntakeCommand.h` with a class called `SpinIntakeCommand` that takes a pointer to the intake, and adds `SpinIntakeCommand spinIntakeCmd{&intakeSub};` to the commands section of `src/robot.cpp`, below the subsystem it uses.
+This creates `include/commands/spinIntakeCommand.h` and adds `SpinIntakeCommand spinIntakeCmd{&intakeSub};` to `src/robot.cpp`.
 
 ## Fill in the command
 
-Open `include/commands/spinIntakeCommand.h`. The generated class already stores the subsystem and calls `addRequirements()`. Fill in the lifecycle methods:
+Open `include/commands/spinIntakeCommand.h` and fill in `execute()` and `end()`:
 
 ```cpp
 class SpinIntakeCommand : public CommandHelper<SpinIntakeCommand> {
@@ -34,9 +34,11 @@ class SpinIntakeCommand : public CommandHelper<SpinIntakeCommand> {
 };
 ```
 
-When the command is scheduled, the scheduler calls `initialize()` once, then `execute()` every loop until `isFinished()` returns true or the command is interrupted, then `end()` once. This one runs the intake every loop, never finishes on its own, and stops the motor when it ends.
+A few things to note:
 
-`addRequirements(m_subsystem)` tells the scheduler that this command controls the intake. Only one command can control a subsystem at a time: scheduling another command that needs the intake interrupts this one.
+- **`execute()` runs over and over** while the command runs. Here it keeps the intake spinning.
+- **`end()` runs once when the command stops.** Here it stops the motor.
+- **`isFinished()` returns false**, so the command never stops on its own. It stops when its `whileTrue()` button is released, or when another command needs the intake.
 
 ## Bind it to a button
 
@@ -48,23 +50,20 @@ void configureBindings() {
 }
 ```
 
-`whileTrue` runs the command while R1 is held and cancels it when R1 is released. Bindings take a pointer, so use `&`. If the starter code already binds R1, remove or change that line.
+`whileTrue` runs the command while R1 is held. If the starter code already uses R1, remove that line.
 
-Build, upload and hold R1: the intake spins until you let go.
+## Build
 
-## A command without a class
-
-For a behavior this simple, a subsystem can build the command for you from a lambda, with no new file:
-
-```cpp
-auto outtakeCmd = intakeSub.run([] { intakeSub.outtake(); });
-
-void configureBindings() {
-    controller.R1().whileTrue(&spinIntakeCmd);
-    controller.R2().whileTrue(outtakeCmd.get());
-}
+```
+pros mu
 ```
 
-`run()` returns a smart pointer, so the binding uses `.get()` instead of `&`. Note that this version doesn't call `stop()` when R2 is released; the next tutorial fixes that with a default command. See [Subsystems](Subsystems.md#command-factory-methods) for `run()`, `runOnce()`, `runFor()` and `runUntil()`.
+Hold R1: the intake spins until you let go.
 
-Continue with [Tutorial 4: Driver Control](Tutorial-4-Driver-Control.md). For the full story on commands, see [Commands](Commands.md) and [Binding Commands to Buttons](Binding-Commands-to-Buttons.md).
+## Learn more
+
+- [Commands](Commands.md): the full command lifecycle, requirements and good habits
+- [Binding Commands to Buttons](Binding-Commands-to-Buttons.md): every button, `onTrue`, `onFalse` and the joysticks
+- [Subsystems](Subsystems.md#command-factory-methods): making simple commands without a class, like `intakeSub.run(...)`
+
+Next: [Tutorial 4: Driver Control](Tutorial-4-Driver-Control.md).

@@ -1,6 +1,6 @@
 # Tutorial 2: Your First Subsystem
 
-A subsystem owns one part of the robot's hardware and gives commands simple methods to control it. In this tutorial you'll make an intake subsystem with one motor.
+A subsystem is one part of the robot, like the drivetrain or an intake. It holds that part's motors and sensors, and gives commands simple methods like `intake()` and `stop()` to control them. In this tutorial you'll make an intake with one motor.
 
 ## Generate the file
 
@@ -10,11 +10,11 @@ From the project folder, in the PROS terminal:
 make subsystem NAME=Intake
 ```
 
-This creates `include/subsystems/intakeSubsystem.h` with a class called `IntakeSubsystem`, and adds two lines to `src/robot.cpp`: the `#include`, and the declaration `IntakeSubsystem intakeSub;` in the subsystems section. See [Make Targets](Make-Targets.md) for the details.
+This creates `include/subsystems/intakeSubsystem.h` and adds `IntakeSubsystem intakeSub;` to `src/robot.cpp`.
 
 ## Add the constants
 
-Put the motor's port in `include/globals.h`, in its own namespace inside `global`:
+In `include/globals.h`, add a namespace for the intake inside `global`:
 
 ```cpp
 namespace intake {
@@ -23,11 +23,9 @@ const pros::MotorGears kGearset = pros::MotorGears::green;
 } // namespace intake
 ```
 
-Keeping ports and tuning values in one file means you change them in one place when the robot changes.
-
 ## Fill in the subsystem
 
-Open `include/subsystems/intakeSubsystem.h` and give it a motor and the methods commands will call:
+Open `include/subsystems/intakeSubsystem.h` and give it a motor and three methods:
 
 ```cpp
 #pragma once
@@ -51,13 +49,11 @@ class IntakeSubsystem : public SubsystemBase {
 };
 ```
 
-A few things to notice:
+A few things to note:
 
 - **Each method does one simple thing.** Commands decide *when* to intake; the subsystem only knows *how*.
 - **The subsystem never reads the controller.** That keeps it usable from button bindings, autonomous routines and tests alike.
-- **`periodic()` runs every scheduler loop**, whether or not a command is using the subsystem. It's the place for sensor updates, safety checks and brain screen output. It's empty here, which is fine.
-
-The generated file also has a `getName()` method. It's optional: without it, the name shown in debugging output is the class name.
+- **`periodic()` always runs**, every scheduler loop, whether or not a command is using the subsystem. Whatever you put inside it keeps running. It's empty here, which is fine.
 
 ## Build
 
@@ -65,4 +61,12 @@ The generated file also has a `getName()` method. It's optional: without it, the
 pros mu
 ```
 
-Nothing moves yet: a subsystem only does something when a command tells it to. Continue with [Tutorial 3: Your First Command](Tutorial-3-Your-First-Command.md). For more on subsystems, see [Subsystems](Subsystems.md).
+Nothing moves yet: a subsystem only acts when a command tells it to. That's the next tutorial.
+
+## Learn more
+
+- [Subsystems](Subsystems.md): `periodic()`, default commands and how to design a good subsystem
+- [Make Targets](Make-Targets.md#make-subsystem): everything `make subsystem` does
+- [Structuring a Project](Structuring-a-Project.md): how `robot.cpp` and `globals.h` are organized
+
+Next: [Tutorial 3: Your First Command](Tutorial-3-Your-First-Command.md).

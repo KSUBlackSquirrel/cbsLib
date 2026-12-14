@@ -1,14 +1,14 @@
 # Tutorial 4: Driver Control
 
-Driving isn't bound to a button: it should run whenever nothing else is using the drivetrain. That's what a **default command** is for. In this tutorial you'll build a tank drive and make it the drivetrain's default command.
+Driving shouldn't need a button held down: it should just work whenever nothing else is using the drivetrain. That's what a **default command** does. In this tutorial you'll make a tank drive and set it as the drivetrain's default command.
 
-## The drive subsystem
+## Make the drive subsystem
 
 ```
 make subsystem NAME=Drive
 ```
 
-Add the ports to `include/globals.h`, inside `namespace drive` (which already holds the controller ID):
+Add the motor ports to `include/globals.h`, inside the `drive` namespace that's already there:
 
 ```cpp
 const std::initializer_list<int8_t> kLeftPorts = {1, -2, 3};    // negative = reversed
@@ -44,15 +44,13 @@ class DriveSubsystem : public SubsystemBase {
 };
 ```
 
-## The drive command
-
-The command reads the joysticks, so it needs the controller as well as the subsystem:
+## Make the drive command
 
 ```
 make command NAME=TankDrive SUBSYSTEM=Drive
 ```
 
-Give the generated `include/commands/tankDriveCommand.h` a second constructor argument. It also needs the controller header, which the generated file doesn't include:
+This command reads the joysticks, so it also needs the controller. Fill in `include/commands/tankDriveCommand.h`, adding the controller header at the top:
 
 ```cpp
 #include "command-based-scheduler/controller.h"
@@ -79,17 +77,15 @@ class TankDriveCommand : public CommandHelper<TankDriveCommand> {
 };
 ```
 
-The command requires the drivetrain but not the controller: many commands can read the controller at once, but only one may drive the motors.
-
-In `src/robot.cpp`, update the generated declaration to pass the controller too. The controller is declared at the top of the file, so it's already available:
+In `src/robot.cpp`, change the generated line so it passes the controller too:
 
 ```cpp
 TankDriveCommand tankDriveCmd{&driveSub, &controller};
 ```
 
-## Make it the default command
+## Set it as the default command
 
-Set default commands in `robotInit()`:
+In `robotInit()` in `src/robot.cpp`:
 
 ```cpp
 void robotInit() {
@@ -97,21 +93,23 @@ void robotInit() {
 }
 ```
 
-> **Important:** always set default commands inside `robotInit()`, never next to the declarations at the top of the file. `setDefaultCommand()` does nothing until the scheduler has started, and it hasn't started yet when the global declarations run. See [Structuring a Project](Structuring-a-Project.md#default-commands-belong-in-robotinit).
+A few things to note:
 
-The scheduler now runs `tankDriveCmd` whenever no other command requires the drivetrain. If you bind a button to another drive command, pressing it interrupts the tank drive, and the tank drive comes back by itself as soon as that command ends.
+- **Always set default commands in `robotInit()`.** Anywhere else in `robot.cpp` they're ignored.
+- **Other commands can still take over the drivetrain.** When they finish, the tank drive comes back by itself.
 
-The same trick fixes the outtake from [Tutorial 3](Tutorial-3-Your-First-Command.md): give the intake a default command that stops it.
+## Build
 
-```cpp
-auto intakeIdleCmd = intakeSub.run([] { intakeSub.stop(); });
-
-void robotInit() {
-    driveSub.setDefaultCommand(&tankDriveCmd);
-    intakeSub.setDefaultCommand(intakeIdleCmd.get());
-}
+```
+pros mu
 ```
 
-## Try it
+Drive the robot with both joysticks.
 
-Build, upload and drive. Continue with [Tutorial 5: Autonomous](Tutorial-5-Autonomous.md).
+## Learn more
+
+- [Subsystems](Subsystems.md#default-commands): how default commands work
+- [Structuring a Project](Structuring-a-Project.md#default-commands-belong-in-robotinit): why default commands go in `robotInit()`
+- [Commands](Commands.md#requirements): why the command requires the drivetrain but not the controller
+
+Next: [Tutorial 5: Autonomous](Tutorial-5-Autonomous.md).

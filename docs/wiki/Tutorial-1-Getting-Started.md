@@ -1,58 +1,56 @@
 # Tutorial 1: Getting Started
 
-This tutorial tours the project that `pros c apply command-based-scheduler` and `make cbs-patch` created (see [Installation](Installation.md)), builds it, and tries the starter code on a robot.
+After [installing](Installation.md) cbsLib, your project already has working starter code. In this tutorial you'll look around the project, then build it and try it on a robot.
 
 ## The files you'll edit
 
 | File | What it's for |
 |---|---|
-| `src/robot.cpp` | Declares your controller, subsystems and commands, binds buttons to commands, and holds the lifecycle functions. In WPILib terms, this is your `RobotContainer`. |
-| `src/auto.cpp` | Your autonomous routine. |
-| `include/globals.h` | Constants: motor ports, gear ratios, speeds, PID gains. |
-| `include/subsystems/` | One header per subsystem. |
-| `include/commands/` | One header per command. |
+| `src/robot.cpp` | Your controller, subsystems, commands and button bindings |
+| `src/auto.cpp` | Your autonomous routine |
+| `include/globals.h` | Constants like motor ports and speeds |
+| `include/subsystems/` | One file per subsystem |
+| `include/commands/` | One file per command |
 
-`src/main.cpp` holds the PROS entry points (`initialize()`, `autonomous()`, `opcontrol()` and so on). It starts the scheduler and calls the functions in `robot.cpp` and `auto.cpp` at the right times, so you rarely need to open it. See [Structuring a Project](Structuring-a-Project.md) for how the pieces fit together.
+Leave everything in `command-based-scheduler/` alone: it's the library, and upgrading replaces those files, so anything you change there is lost.
 
-Everything under `command-based-scheduler/` belongs to the library. Don't edit it: an upgrade replaces it (see [Upgrading](Upgrading.md)).
+## Look at robot.cpp
 
-## A tour of robot.cpp
+Open `src/robot.cpp`. From top to bottom it has:
 
-Open `src/robot.cpp`. From top to bottom:
-
-1. **Includes** for each subsystem and command the file uses.
-2. **The controller**: `Controller controller(global::drive::kMainControllerID);`
-3. **Subsystems**: one line each, like `ExampleSubsystem exampleSub;`
-4. **Commands**: one line each. A command takes a pointer to the subsystem it controls, like `ExampleCommand exampleToZeroCmd{&exampleSub, 0};`
-5. **`configureBindings()`**: connects buttons to commands.
-6. **Lifecycle functions**: `robotInit()` runs once at startup, and `robotDisabled()`, `robotCompInit()` and `robotTeleop()` run every loop in their competition state.
-
-Subsystems and commands are ordinary global objects, declared and built in one line. A subsystem has to be declared above any command that uses it; the compiler tells you if you get the order wrong.
-
-## What the starter code does
-
-The starter code drives one motor on port 1 (set in `globals.h`) through an `ExampleSubsystem`:
-
-| Input | Command | What happens |
-|---|---|---|
-| Right joystick, up and down | Default command | Spins the motor at the joystick's speed whenever no other command is using it |
-| A, press | `exampleToTargetCmd` with a 3 second timeout | Turns to 900 degrees, giving up after 3 seconds |
-| B, press | `exampleToZeroCmd` | Turns back to 0 degrees |
-| R1, hold | `exampleSpinCmd` | Spins at half speed while held |
-| X, release | `exampleResetCmd` | Makes the current position read as 0 |
-
-The brain screen shows which command is running and the motor's position. Pressing A while the joystick is moving the motor interrupts the joystick command, because both need the same subsystem. When A's move finishes, joystick control comes back on its own.
+1. The controller
+2. The subsystems, one line each
+3. The commands, one line each
+4. `configureBindings()`, which connects buttons to commands
+5. `robotInit()` and the other functions that run in each part of a match
 
 ## Build and upload
 
-Plug a motor into port 1, then build and upload:
+Plug a motor into port 1, then:
 
 ```
 pros mu
 ```
 
-Try each button. Watch the brain screen switch between `idle`, `Run`, `MoveTo(900)` and the other commands as they take over the motor.
+## Try the starter code
 
-## Next steps
+| Input | What happens |
+|---|---|
+| Right joystick | Spins the motor |
+| A | Turns the motor to 900 degrees |
+| B | Turns it back to 0 |
+| Hold R1 | Spins at half speed |
+| Release X | Resets the position to 0 |
 
-Delete the `example*` code once you're comfortable, or keep it as a reference while you write your own. Continue with [Tutorial 2: Your First Subsystem](Tutorial-2-Your-First-Subsystem.md).
+A few things to note:
+
+- **The brain screen shows which command is running.** Watch it change as you press buttons.
+- **Pressing A interrupts the joystick**, because both need the same motor. When A's move finishes, the joystick works again on its own.
+
+## Learn more
+
+- [Structuring a Project](Structuring-a-Project.md): what each file is for and how they fit together
+- [Project Layout](Project-Layout.md): every file in the project, and which ones are yours
+- [What Is Command-Based?](What-Is-Command-Based.md): the ideas behind subsystems, commands and the scheduler
+
+Next: [Tutorial 2: Your First Subsystem](Tutorial-2-Your-First-Subsystem.md).
