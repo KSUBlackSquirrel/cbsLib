@@ -1,0 +1,62 @@
+[
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/cbs%401.0.0.zip"
+    },
+    "name": "cbs",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/cbsm%401.0.0.zip"
+    },
+    "name": "cbsm",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/cbsw%401.0.0.zip"
+    },
+    "name": "cbsw",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/command-based-scheduler%401.0.0.zip"
+    },
+    "name": "command-based-scheduler",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/command-based-scheduler-minimum%401.0.0.zip"
+    },
+    "name": "command-based-scheduler-minimum",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/KSUBlackSquirrel/cbsLib/releases/download/v1.0.0/command-based-scheduler-watchdog%401.0.0.zip"
+    },
+    "name": "command-based-scheduler-watchdog",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "1.0.0"
+  }
+]
